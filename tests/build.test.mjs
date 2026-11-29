@@ -7,6 +7,12 @@ describe('release footer links', () => {
       expect(releaseLinks(html, { HI_VIDEO_URL: value, HI_HOSTED_URL: value })).toBe('<footer></footer>');
     }
   });
+  it('reveals the hidden video slot when configured', () => {
+    const slot = '<a data-config-link="VIDEO_URL" hidden>Demo video</a>';
+    expect(releaseLinks(slot, { HI_VIDEO_URL: 'https://example.org/demo' }))
+      .toBe('<a data-config-link="VIDEO_URL" href="https://example.org/demo">Demo video</a>');
+    expect(releaseLinks(slot, {})).toBe('');
+  });
   it('substitutes concrete env links and escapes attribute delimiters', () => {
     const page = releaseLinks(html, { HI_VIDEO_URL: 'https://example.org/watch?v=1&lang=en', HI_HOSTED_URL: 'https://example.org/"<test>' });
     expect(page).toContain('href="https://example.org/watch?v=1&amp;lang=en"');

@@ -1,4 +1,12 @@
+/* Hallmark: the island uses hardware black. Waive 7b for --island only: hardware black. */
 :root {
+  --workspace: #141B24;
+  --button-hover: #3B4758;
+  --button-disabled: #2B3440;
+  --disabled-ink: #9AABBD;
+  --primary-ink: #151A22;
+  --primary-hover: #CFDAE6;
+  --island-rim: #FFFFFF24;
   --island: #000;
   --paper: #EEF2F6;
   --muted: #BDC6D1;
@@ -13,7 +21,7 @@
   --ease: cubic-bezier(.32,.72,0,1);
   color-scheme: dark;
   color: var(--paper);
-  background: #141B24;
+  background: var(--workspace);
   font: 14px/1.45 var(--controls);
 }
 @font-face { font-family: Newsreader; src: url('./fonts/newsreader-latin-opsz-normal.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
@@ -23,29 +31,33 @@
 html, body { overflow-x: clip; }
 body, h1, h2, p { margin: 0; }
 html:has(.island), .island { background: var(--island); }
+.island .panel { box-shadow: inset 0 0 0 1px var(--island-rim); }
 button, input, textarea, select { font: inherit; font-family: var(--controls); }
 button, .button {
   color: inherit; background: var(--hover); border: 1px solid transparent; border-radius: 999px; font-weight: 600;
   padding: 8px; cursor: pointer;
   transition: background-color .18s var(--ease), color .18s var(--ease), transform .18s var(--ease);
 }
-button:hover:not(:disabled) { background: #3B4758; }
-button:active:not(:disabled) { transform: translateY(1px); }
-button:disabled { background: #2B3440; color: #9AABBD; cursor: not-allowed; }
+button:hover:not(:disabled) { background: var(--button-hover); }
+button:active:not(:disabled), .button:active, input[type="checkbox"]:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { background: var(--button-disabled); color: var(--disabled-ink); cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
-.primary:not(:disabled) { color: #18212D; background: var(--paper); }
-.primary:hover:not(:disabled) { background: #CFDAE6; }
+.primary:not(:disabled) { color: var(--primary-ink); background: var(--paper); }
+.primary:hover:not(:disabled) { background: var(--primary-hover); }
 a { color: inherit; text-underline-offset: .2em; }
-a:hover { text-decoration-thickness: 2px; }
+a:hover, a:active { text-decoration-thickness: 2px; }
+a:active { opacity: .75; }
 .muted { color: var(--muted); }
 .small { font-size: .87rem; }
 .mark { display: inline-block; width: 24px; height: 12px; border: 1px solid var(--paper); border-radius: 999px; flex: none; }
+.identity .mark { position: relative; width: 28px; height: 14px; border-color: var(--island-rim); }
+.identity .mark::after { content: ''; position: absolute; top: 4px; right: 4px; height: 4px; width: 4px; border-radius: 50%; background: var(--signal); }
 .status-dot { display: inline-block; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; }
 :is([data-engine="on-device"] .status-dot, .status-dot[data-engine="on-device"]) { background: var(--signal); }
 :is([data-engine="cloud"] .status-dot, .status-dot[data-engine="cloud"]) { border: 1px solid var(--cloud); }
 :is([data-engine="error"] .status-dot, .status-dot[data-engine="error"]) { background: var(--red); }
 input:not([type="checkbox"]), select, textarea {
-  width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #141B24; color: inherit; padding: 8px;
+  width: 100%; border: 1px solid var(--line); border-radius: 14px; background: var(--workspace); color: inherit; padding: 8px;
 }
 textarea { resize: vertical; }
 input[type="checkbox"] { accent-color: var(--paper); }
@@ -75,7 +87,7 @@ label { display: block; }
 .result, .error { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
 .error { color: var(--red); }
 .engine { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 8px; }
-.output { margin-top: 8px; font: 400 18px/1.5 var(--reading); text-wrap: pretty; overflow-wrap: anywhere; max-height: 288px; overflow: auto; }
+.output { margin-top: 8px; font: 400 15px/1.45 var(--controls); text-wrap: pretty; overflow-wrap: anywhere; max-height: 288px; overflow: auto; }
 .output p + p { margin-top: 8px; }
 .output ul { margin: 8px 0; padding-left: 24px; }
 .output .draft-header { font: 14px/1.4 var(--controls); }
@@ -92,7 +104,7 @@ label { display: block; }
 .sources { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; font: 13px/1.4 var(--controls); }
 .search-attribution { width: 100%; height: 180px; border: 0; margin-top: 8px; background: var(--paper); }
 .page h1, .surface h2 { font-family: var(--reading); font-weight: 450; }
-.workspace { min-height: 100vh; background: #141B24; }
+.workspace { min-height: 100vh; background: var(--workspace); }
 .page { max-width: 1080px; margin: 0 auto; padding: 40px 24px 64px; }
 .page.narrow { max-width: 720px; }
 .page-header { margin-bottom: 24px; }
@@ -100,7 +112,7 @@ label { display: block; }
 .kicker { color: var(--paper); margin-top: 48px; font-size: .8rem; font-weight: 400; }
 .page h1 { margin: 8px 0 8px; font-size: clamp(2.4rem, 6vw, 4rem); line-height: .98; letter-spacing: -.06em; }
 .intro { max-width: 56ch; color: var(--muted); line-height: 1.6; }
-.surface { background: #141B24; border: 1px solid var(--line); border-radius: 4px; padding: clamp(16px, 3vw, 24px); }
+.surface { background: var(--workspace); border: 1px solid var(--line); border-radius: 4px; padding: clamp(16px, 3vw, 24px); }
 .surface h2 { font-size: 1.26rem; letter-spacing: -.035em; }
 .surface p, .surface li { line-height: 1.6; }
 .surface h2 + p, .surface label + p { margin-top: 4px; }

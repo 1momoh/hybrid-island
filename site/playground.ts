@@ -19,11 +19,10 @@ const controls = [...document.querySelectorAll<HTMLButtonElement>('button[data-a
 let history: LedgerEntry[] = [];
 let engine: ReturnType<typeof createHybridEngine> | undefined;
 
-const cloudSetup = 'Cloud answers need one more setup step from the builder. You can use Gemini Nano on this laptop if it’s on.';
+const cloudSetup = 'Cloud fallback is disabled in this preview. Turn on Gemini Nano in Chrome or lock the tab to test local mode.';
 
 try {
   engine = createHybridEngine({ kind: 'web' });
-  note.textContent = engine.setupNotice ? cloudSetup : '';
 } catch (error) {
   note.textContent = friendlyError(error);
   for (const button of controls) button.disabled = true;
@@ -41,6 +40,7 @@ for (const button of controls) {
     const action = button.dataset.action as Action;
     const selectedSentence = input.value.slice(input.selectionStart, input.selectionEnd);
     if (action === 'factcheck' && !selectedSentence.trim()) { note.textContent = 'Select a sentence in the source field first.'; return; }
+    note.textContent = '';
     for (const control of controls) control.disabled = true;
     byId<HTMLButtonElement>('preset-short').disabled = byId<HTMLButtonElement>('preset-long').disabled = true;
     lockSwitch.disabled = input.disabled = true;
@@ -96,7 +96,7 @@ for (const button of controls) {
         ? detail.replace(engine.setupNotice, cloudSetup)
         : /app.?check|cloud setup|configured cloud/i.test(detail) ? cloudSetup + (detail.includes('Nothing was sent.') ? ' Nothing was sent.' : '') : detail;
       badge.dataset.engine = 'error';
-      engineLabel.textContent = message.includes('nothing was sent') ? 'Locked request refused' : 'Could not run';
+      engineLabel.textContent = /nothing was sent/i.test(message) && lockSwitch.checked ? 'Locked request refused' : 'Could not run';
       output.classList.add('failed');
       output.textContent = message;
       reason.hidden = true;

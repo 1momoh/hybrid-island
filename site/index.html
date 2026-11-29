@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#EAEEF2">
+  <meta name="theme-color" content="#ECEEEB">
   <title>Hybrid Island | Private pages stay on this laptop</title>
   <meta name="description" content="Hybrid Island answers on Gemini Nano and shows when a request needs the cloud. Lock private pages to this laptop.">
   <meta property="og:type" content="website">
@@ -28,14 +28,15 @@
     <section aria-labelledby="hero-heading">
       <div class="hero wrap">
         <h1 id="hero-heading">Your private pages stay on this laptop.</h1>
-        <p>Get answers in Chrome with Gemini Nano. Lock a site to keep its text on your device.</p>
+        <p>Gemini Nano answers in Chrome while locked sites stay on-device.</p>
         <div class="actions">
           <a class="button primary" href="/hybrid-island-extension.zip" download>Download for Chrome</a>
           <a href="#playground">Try it in this tab</a>
         </div>
+        <a class="judge-guide" href="https://github.com/1momoh/hybrid-island#readme">Source and judge guide</a>
       </div>
       <figure id="replay">
-        <div class="stage">
+        <div class="stage wrap">
           <div class="browser">
             <div class="tabs">
               <span id="bank-tab" class="tab active"><i class="favicon bank-icon" aria-hidden="true"></i>Ikoyi Mutual</span>
@@ -47,6 +48,23 @@
               <div class="replay-controls actions"><button id="replay-toggle" hidden>Pause</button><button id="replay-restart" hidden>Replay</button><button id="replay-next" hidden>Next scene</button></div>
             </div>
             <div class="browser-content">
+              <div class="replay-dock">
+                <div class="replay-shadow">
+                  <div class="replay-shell">
+                    <div id="replay-pill" class="replay-pill">
+                      <svg id="replay-lock" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>
+                      <span id="replay-pill-label">Locked to this laptop</span>
+                    </div>
+                    <div class="replay-panel" id="replay-panel" aria-hidden="true">
+                      <div class="replay-panel-top"><span>Hybrid Island</span><span id="replay-policy">Locked to this laptop</span></div>
+                      <div><span id="replay-action" class="replay-action">Summarize</span></div>
+                      <div class="replay-reading"><p id="replay-answer"></p></div>
+                      <p id="replay-route" class="route" hidden><i id="replay-dot" class="dot" aria-hidden="true"></i><span id="replay-route-label"></span></p>
+                      <p id="replay-data" class="data" hidden></p>
+                    </div>
+                  </div>
+                </div>
+              </div>
               <div class="browser-page">
                 <article id="bank-page">
                   <p class="publication">Ikoyi Mutual</p>
@@ -72,48 +90,37 @@
                   <p>As Lagos grew across the lagoon, households bought batteries and workshops planned around outages.</p>
                 </article>
               </div>
-              <aside class="receipt" aria-labelledby="receipt-heading">
-                <h2 id="receipt-heading">Privacy Ledger</h2>
-                <div class="receipt-columns" aria-hidden="true"><span>Time</span><span>Host</span><span>Where</span><span>Chars</span></div>
-                <ol id="replay-rows" aria-label="Replay entries"></ol>
-                <dl class="totals">
-                  <dt>Kept on laptop</dt><dd id="replay-kept">0 ch</dd>
-                  <dt>Sent to cloud</dt><dd id="replay-sent">0 ch</dd>
-                </dl>
-              </aside>
-              <div class="replay-dock">
-                <div class="replay-shadow" aria-hidden="true"><div class="replay-shell"></div></div>
-                <div id="replay-pill" class="replay-pill">
-                  <svg id="replay-lock" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>
-                  <span id="replay-pill-label">Locked to this laptop</span>
-                </div>
-                <div class="replay-panel" id="replay-panel" aria-hidden="true">
-                  <div class="replay-panel-top"><span>Hybrid Island</span><span id="replay-policy">Locked to this laptop</span></div>
-                  <div><span id="replay-action" class="replay-action">Summarize</span></div>
-                  <div class="replay-reading" data-answer=""><p id="replay-answer"></p></div>
-                  <p id="replay-route" class="route"><i id="replay-dot" class="dot" aria-hidden="true"></i><span id="replay-route-label"></span></p>
-                  <p id="replay-data" class="data"></p>
-                </div>
-
-              </div>
             </div>
+          </div>
+          <div class="receipt-wrap">
+            <aside class="receipt" aria-labelledby="receipt-heading">
+              <h2 id="receipt-heading">Privacy Ledger</h2>
+              <div class="receipt-columns" aria-hidden="true"><span>Time</span><span>Host</span><span>Where</span><span>Chars</span></div>
+              <ol id="replay-rows" aria-label="Replay entries"></ol>
+              <dl class="totals">
+                <dt>Kept on laptop</dt><dd id="replay-kept">0 ch</dd>
+                <dt>Sent to cloud</dt><dd id="replay-sent">0 ch</dd>
+              </dl>
+            </aside>
           </div>
         </div>
         <figcaption class="wrap caption">Scripted replay. Account and timing data are illustrative.</figcaption>
       </figure>
     </section>
-    <section id="policy" class="section wrap">
-      <h2>Where each answer is made</h2>
+    <section id="policy" class="section split-section wrap">
+      <div class="section-intro">
+        <h2>Where each answer is made</h2>
+        <p>Webmail, banking, payments and health portals are locked by default. You can lock any site.</p>
+      </div>
       <table class="policy">
         <thead><tr><th scope="col">Request</th><th scope="col">Where it runs</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Summaries, rewrites and replies</th><td>This laptop first</td></tr>
-          <tr><th scope="row">Locked site</th><td>This laptop only. Requests that need the cloud are refused.</td></tr>
-          <tr><th scope="row">Unlocked page over <span class="data">~5,000</span> tokens</th><td>Cloud first</td></tr>
-          <tr><th scope="row">Fact check</th><td>Cloud. Only your selection is sent.</td></tr>
+          <tr><th scope="row">Summaries, rewrites and replies</th><td><span class="route"><i class="dot laptop" aria-hidden="true"></i><span>This laptop first</span></span></td></tr>
+          <tr><th scope="row">Locked site</th><td><span class="route"><i class="dot laptop" aria-hidden="true"></i><span>This laptop only. Requests that need the cloud are refused.</span></span></td></tr>
+          <tr><th scope="row">Unlocked page over <span class="data">~5,000</span> tokens</th><td><span class="route"><i class="dot cloud" aria-hidden="true"></i><span>Cloud first</span></span></td></tr>
+          <tr><th scope="row">Fact check</th><td><span class="route"><i class="dot cloud" aria-hidden="true"></i><span>Cloud. Only your selection is sent.</span></span></td></tr>
         </tbody>
       </table>
-      <p>Webmail, banking, payments and health portals are locked by default. You can lock any site.</p>
     </section>
     <section id="playground" class="section wrap" aria-labelledby="play-title">
       <h2 id="play-title">Try it in this tab</h2>
@@ -142,19 +149,27 @@
         </div>
       </div>
     </section>
-    <section id="install" class="section wrap">
-      <h2>Install Hybrid Island</h2>
+    <section id="install" class="section split-section wrap">
+      <div class="section-intro">
+        <h2>Install Hybrid Island</h2>
+        <p>Load the extension and enable Gemini Nano in Chrome.</p>
+      </div>
       <ol class="install">
         <li><a href="/hybrid-island-extension.zip" download>Download the zip</a> and extract it.</li>
-        <li>Open <code>chrome://extensions</code> <button type="button" data-copy="chrome://extensions" aria-label="Copy Chrome extensions address" hidden>Copy</button> and turn on Developer mode.</li>
+        <li>Open the extensions page and turn on Developer mode.
+          <div class="code-row"><code>chrome://extensions</code> <button type="button" data-copy="chrome://extensions" aria-label="Copy Chrome extensions address" hidden>Copy</button></div>
+        </li>
         <li>Click <strong>Load unpacked</strong> and pick the extracted folder.</li>
-        <li>Enable the Prompt API at <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code> <button type="button" data-copy="chrome://flags/#prompt-api-for-gemini-nano-multimodal-input" aria-label="Copy Gemini Nano flag address" hidden>Copy</button>. Restart Chrome. On the welcome page, choose <strong>Download Gemini Nano</strong>.</li>
+        <li>Enable the Prompt API, then restart Chrome.
+          <div class="code-row"><code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code> <button type="button" data-copy="chrome://flags/#prompt-api-for-gemini-nano-multimodal-input" aria-label="Copy Gemini Nano flag address" hidden>Copy</button></div>
+        </li>
+        <li>On the welcome page, choose <strong>Download Gemini Nano</strong>.</li>
       </ol>
     </section>
   </main>
   <footer class="site-footer wrap">
     <a class="brand" href="/"><span class="glyph" aria-hidden="true"></span>Hybrid Island</a>
-    <nav aria-label="Project"><a href="https://github.com/1momoh/hybrid-island">Source on GitHub</a><a data-config-link="VIDEO_URL" href="">Demo video</a><a href="/LICENSE.txt">Apache-2.0 license</a></nav>
+    <nav aria-label="Project"><a href="https://github.com/1momoh/hybrid-island">Source on GitHub</a><a data-config-link="VIDEO_URL" hidden>Demo video</a><a href="/LICENSE.txt">Apache-2.0 license</a></nav>
     <p>The playground contacts the cloud only when you run an action that needs it.</p>
   </footer>
 </body>

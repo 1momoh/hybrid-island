@@ -12,6 +12,14 @@ const pill = byId('replay-pill');
 const panel = byId('replay-panel');
 const answer = byId('replay-answer');
 const reading = answer.parentElement!;
+const route = byId('replay-route');
+const data = byId('replay-data');
+
+// The slot holds the largest typical answer. Only the shell's clip animates.
+function measurePanel() {
+  dock.style.setProperty('--panel-height', `${panel.offsetHeight}px`);
+}
+new ResizeObserver(measurePanel).observe(panel);
 const action = byId('replay-action');
 const selection = byId('replay-selection');
 const bank = byId('bank-page');
@@ -43,6 +51,7 @@ const scenes = [
 ];
 
 function openPanel(open: boolean) {
+  if (open) measurePanel();
   dock.classList.toggle('open', open);
   panel.setAttribute('aria-hidden', String(!open));
   pill.setAttribute('aria-hidden', String(open));
@@ -56,17 +65,17 @@ function startScene(index: number) {
   byId('article-tab').classList.toggle('active', !scene.local);
   byId('replay-address').textContent = scene.address;
   selection.classList.toggle('selected', index === 2);
-  byId('replay-lock').hidden = !scene.local;
+  byId('replay-lock').toggleAttribute('hidden', !scene.local);
   byId('replay-pill-label').textContent = scene.local ? 'Locked to this laptop' : 'Hybrid Island';
   byId('replay-policy').textContent = scene.local ? 'Locked to this laptop' : 'Cloud allowed';
   action.textContent = scene.action;
   action.classList.remove('pressed');
-  answer.textContent = '';
-  reading.dataset.answer = scene.answer;
+  answer.textContent = scene.local ? 'Running on Gemini Nano…' : 'Checking with the cloud…';
+  reading.classList.add('thinking');
   byId('replay-dot').className = 'dot ' + (scene.local ? 'laptop' : 'cloud');
   byId('replay-route-label').textContent = scene.route;
-  byId('replay-data').textContent = [scene.timing, `${format.format(scene.local ? 0 : scene.chars)} characters sent`].filter(Boolean).join(' / ');
-  panel.classList.remove('complete');
+  data.textContent = [scene.timing, `${format.format(scene.local ? 0 : scene.chars)} characters sent`].filter(Boolean).join(' / ');
+  route.hidden = data.hidden = true;
 }
 
 function printReceipt(count: number) {
@@ -103,7 +112,8 @@ function printReceipt(count: number) {
 
 function finishScene(index: number) {
   action.classList.remove('pressed');
-  panel.classList.add('complete');
+  route.hidden = data.hidden = false;
+  measurePanel();
   printReceipt(index + 1);
 }
 
@@ -119,15 +129,22 @@ for (const [index, scene] of scenes.entries()) {
   const start = index * sceneDuration;
   steps.push(
     { at: start, run: () => { if (index) startScene(index); else reset(); } },
-    { at: start + 1_400, run: () => openPanel(true) },
-    { at: start + 2_080, run: () => action.classList.add('pressed') },
+    { at: start + 1_100, run: () => openPanel(true) },
+    { at: start + 1_600, run: () => action.classList.add('pressed') },
   );
   const words = scene.answer.split(' ');
   for (const [wordIndex, word] of words.entries()) {
-    steps.push({ at: start + 2_240 + wordIndex * 56, run: () => answer.append((wordIndex ? ' ' : '') + word) });
+    steps.push({ at: start + 1_780 + wordIndex * 56, run: () => {
+      if (wordIndex === 0) {
+        reading.classList.remove('thinking');
+        answer.textContent = word;
+      } else {
+        answer.append(' ' + word);
+      }
+    } });
   }
   steps.push(
-    { at: start + 2_320 + words.length * 56, run: () => finishScene(index) },
+    { at: start + 1_860 + words.length * 56, run: () => finishScene(index) },
     { at: start + 4_900, run: () => openPanel(false) },
   );
 }
@@ -187,6 +204,7 @@ restart.addEventListener('click', () => {
 function showManualScene() {
   startScene(manualScene);
   openPanel(true);
+  reading.classList.remove('thinking');
   answer.textContent = scenes[manualScene].answer;
   finishScene(manualScene);
 }

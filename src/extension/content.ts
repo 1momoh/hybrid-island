@@ -21,16 +21,21 @@ function initialize() {
   const shadow = host.attachShadow({ mode: 'closed' });
   const stylesheet = new CSSStyleSheet();
   stylesheet.replaceSync(`
-    :host { color-scheme: dark; }
-    .elevation { filter: drop-shadow(0 8px 12px #101b3040); }
-    .dock {
+    :host {
+      /* Waive 7b for --island only: hardware black. */
       --paper: #EEF2F6; --island: #000; --signal: #FFB000; --cloud: #B4C2D4; --error: #FF8D95;
+      --shadow: 0 8px 12px #101B3040;
       --ease: cubic-bezier(0.32, 0.72, 0, 1); --morph: 520ms;
-      position: relative; height: 240px; pointer-events: none; background: var(--island);
+      color-scheme: dark;
+    }
+    .elevation { filter: drop-shadow(var(--shadow)); }
+    .dock {
+      position: relative; height: clamp(40px, calc(100dvh - 24px), 850px);
+      pointer-events: none; background: var(--island);
       clip-path: inset(0 max(0px, calc((100% - var(--pill-width)) / 2)) calc(100% - 40px) round 20px);
       transition: clip-path var(--morph) var(--ease);
     }
-    .dock[data-open="true"] { clip-path: inset(0 0 0 round 32px); }
+    .dock[data-open="true"] { clip-path: inset(0 0 calc(100% - var(--panel-height)) round 32px); }
     button {
       display: flex; justify-content: center; align-items: center; gap: 8px;
       width: min(var(--pill-width), 100%); height: 40px; margin-inline: auto; padding: 0 12px;
@@ -38,6 +43,7 @@ function initialize() {
       font: 600 13px/1 -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
       pointer-events: auto; transition: opacity 120ms var(--morph);
     }
+    button:active { transform: translateY(1px); }
     button:focus-visible { outline: 2px solid var(--paper); outline-offset: -4px; border-radius: 999px; }
     .dock[data-open="true"] > button { opacity: 0; pointer-events: none; transition-delay: 0ms; }
     .title { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
@@ -46,13 +52,13 @@ function initialize() {
     [data-state="cloud"] .dot { display: block; border: 1px solid var(--cloud); box-sizing: border-box; }
     [data-state="thinking"] .dot { display: block; border: 1px solid var(--paper); box-sizing: border-box; animation: pulse 1.1s ease-in-out infinite alternate; }
     [data-state="error"] .dot { display: block; background: var(--error); }
-    .lock { flex: none; }
+    .lock { flex: none; color: var(--signal); }
     .lock svg { display: block; }
     .lock[hidden] { display: none; }
     iframe {
-      position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0;
+      position: absolute; inset: 0; display: block; width: 100%; height: var(--panel-height, 40px); border: 0;
       color-scheme: dark; opacity: 1; background: var(--island); pointer-events: auto;
-      transition: opacity 120ms var(--morph);
+      transition: opacity 230ms 90ms;
     }
     iframe[data-open="false"] { opacity: 0; pointer-events: none; transition-delay: 0ms; }
     .hidden { display: none; }
@@ -107,15 +113,21 @@ function initialize() {
   let pending: Capture | undefined;
   let imageJob = '';
   let selectionTimer = 0;
-  let desiredHeight = 240;
+  let desiredHeight: number | undefined;
   let sourceHostname: string | undefined;
   let hiddenHere = false;
   let settledTimer = 0;
   let embeddingBlocked = false;
   function sizeShell() {
-    dock.dataset.open = String(open);
+    const panelVisible = open && desiredHeight !== undefined;
+    dock.dataset.open = String(panelVisible);
+    pill.inert = panelVisible;
+    if (frame) {
+      frame.dataset.open = String(panelVisible);
+      frame.inert = !panelVisible;
+    }
     host.style.setProperty('--pill-width', `${Math.min(384, Math.max(156, label.textContent!.length * 7 + 48))}px`, 'important');
-    dock.style.height = `${Math.max(40, Math.min(desiredHeight, window.innerHeight - 24))}px`;
+    dock.style.setProperty('--panel-height', `min(${desiredHeight ?? 40}px, 100%)`);
     const pillEdge = 'min(50%, calc(var(--pill-width) / 2 + 8px))';
     host.style.setProperty('left', open
       ? 'clamp(min(228px, 50%), var(--island-center, 50%), max(calc(100% - 228px), 50%))'
@@ -175,8 +187,10 @@ function initialize() {
     const message = event.data;
     if (!message || typeof message !== 'object') return;
     if (message.type === 'resize' && frame && Number.isFinite(message.height)) {
+      const firstSize = desiredHeight === undefined;
       desiredHeight = Math.min(850, Math.max(40, message.height));
       sizeShell();
+      if (firstSize && open) port?.postMessage({ type: 'focus' });
     }
     if (message.type === 'state' && states.includes(message.state) && typeof message.text === 'string') {
       setState(message.state, message.text.slice(0, 100));
@@ -203,8 +217,8 @@ function initialize() {
     panel.title = 'Hybrid Island controls';
     panel.src = chrome.runtime.getURL('island.html') + '#' + id;
     panel.allow = `language-model 'self' ${extensionOrigin}; clipboard-write 'self' ${extensionOrigin}`;
-    panel.dataset.open = String(open);
-    panel.inert = !open;
+    panel.dataset.open = 'false';
+    panel.inert = true;
     frame = panel;
 
     let timeout = 0;
@@ -226,6 +240,7 @@ function initialize() {
       window.removeEventListener('message', ready);
       panel.remove();
       frame = undefined;
+      desiredHeight = undefined;
       pending = undefined;
       pill.dataset.state = 'error';
       embeddingBlocked = true;
@@ -241,7 +256,6 @@ function initialize() {
     open = next;
     sizeShell();
     pill.setAttribute('aria-expanded', String(open));
-    pill.inert = open;
     updateVisibility();
     if (next && !frame) {
       opening ??= mountPanel().catch(() => {
@@ -251,10 +265,6 @@ function initialize() {
         void setOpen(false);
       }).finally(() => { opening = undefined; });
       await opening;
-    }
-    if (frame) {
-      frame.dataset.open = String(open);
-      frame.inert = !open;
     }
     if (next && port && !pending) { port.postMessage({ type: 'focus' }); port.postMessage({ context: extractContext() } satisfies Capture); }
   }
