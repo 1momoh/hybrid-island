@@ -43,11 +43,11 @@ I swap public Firebase web values and the hosted reCAPTCHA v3 site key in **[src
 
 1. In my Firebase project I enable AI Logic with the Gemini Developer API backend and fill the public web config in that file.
 2. For the extension I register an App Check debug token and enter it in **Options**, stored locally. App Check uses that registered debug token with a fail-closed `CustomProvider` stub to avoid remote scripts under MV3. Hosted App Check uses reCAPTCHA v3. I enforce App Check for AI Logic in the Firebase console.
-3. Optional Remote Config string keys are `cloud_model` (default `gemini-2.5-flash-lite`) and `sensitive_domains` (JSON array). Patterns append to bundled defaults. I cache validated policy in extension local storage (web: localStorage). I load the cache before first policy display. An unlocked user action awaits refresh before inference; if no valid policy is available, cloud is disabled. Fetch timeout is 3 seconds and minimum interval is 60 seconds. Known locked sites never refresh Firebase configuration.
+3. Optional Remote Config string keys are `cloud_model` (default `gemini-3.5-flash-lite`) and `sensitive_domains` (JSON array). Patterns append to bundled defaults. I cache validated policy in extension local storage (web: localStorage). I load the cache before first policy display. An unlocked user action awaits refresh before inference; if no valid policy is available, cloud is disabled. Fetch timeout is 3 seconds and minimum interval is 60 seconds. Known locked sites never refresh Firebase configuration.
 4. I replace the hosting deployment project in `.firebaserc` separately before deploying with `firebase deploy --only hosting`.
 5. Release links are optional build inputs: `HI_VIDEO_URL=https://… HI_HOSTED_URL=https://… pnpm build`. The build substitutes concrete HTTP(S) links and removes missing, invalid or placeholder anchors from the footer. Source placeholders stay available for later configuration.
 
-Hosted URL placeholder: `https://hybrid-island-REPLACE.web.app`. Video placeholder: `VIDEO_URL_PLACEHOLDER`. [Source repository](https://github.com/1momoh/hybrid-island).
+[Hosted playground](https://hybrid-island-2026.web.app). Demo video: added at submission. [Source repository](https://github.com/1momoh/hybrid-island).
 
 ## Implementation and evidence
 
@@ -72,6 +72,8 @@ I use Firebase AI Logic for all inference, including streamed text, typed JPEG/P
 
 ## Privacy and honest limits
 
+I need a project with Search grounding quota (Blaze); without it Check facts falls back to an ungrounded cloud answer and says so.
+
 - The content script captures at most 240,000 readable page characters and 80,000 selection characters. Selection actions send only that scope; image actions omit page text. Check facts accepts one sentence up to 2,000 characters and adds task instructions to the selection but never page text, title or question.
 - The channel checks parent window, origin and a registered nonce before transferring context over a private MessagePort. Cached Remote Config is local policy metadata. No Firebase network calls occur before an action. On a known locked site, even running a local action avoids Remote Config and App Check network calls.
 - The ledger stores metadata for the last 50 successful validated answers, never source or answer text. Ordinary cloud counts include prompt instructions plus image base64; map-reduce counts cleaned source once. Check facts counts selected source characters only. These are input accounting conventions, **not a network byte meter**. Failed cloud attempts before an on-device fallback are not counted as sent. Stop cancels the HTTP request where supported and destroys retained Nano sessions; it cannot undo cloud processing already started or its billing.
@@ -80,7 +82,7 @@ I use Firebase AI Logic for all inference, including streamed text, typed JPEG/P
 - Nano requires supported desktop Chrome and hardware. The text Prompt API suffices for text actions; image descriptions additionally need image input support. Onboarding checks/downloads text Nano and releases its warm-up session. Initial downloads can require a direct panel click with transient user activation.
 - Token estimates use four characters per token, a 5,000-token input budget, and roughly 3,500-token summary chunks. Actual model limits vary. Oversized locked actions other than summarize ask for a shorter selection.
 - Domain patterns are heuristics. I can add locks or explicitly unlock a site in Options. Cached sensitive subframe identity remains attached to context-menu input. SPA URL changes clear stale answers/images; same-URL content changes are captured again when running an action.
-- `firebase` is pinned to 13.4.0 because the fail-closed guard and session cleanup inspect the preview SDK's private Chrome adapter. Any upgrade must pass the real browser SDK tests. Cloud and real Nano hardware smoke tests require my configured project/model; offline checks cannot establish service availability or the current grounding terms. A fact check without usable grounding source links is rejected before recording. The SDK-provided Google Search attribution is displayed as supplied, with no remote scripts.
+- `firebase` is pinned to 13.4.0 because the fail-closed guard and session cleanup inspect the preview SDK's private Chrome adapter. Any upgrade must pass the real browser SDK tests. Cloud and real Nano hardware smoke tests require my configured project/model; offline checks cannot establish service availability or the current grounding terms. A grounded fact check without usable source links is rejected before recording; a grounding quota error gets one explicitly ungrounded cloud retry. The SDK-provided Google Search attribution is displayed as supplied, with no remote scripts.
 
 ## Disclosures and license
 

@@ -23,6 +23,8 @@ I use the same Firebase AI Logic adapter in the extension and playground. The Fi
 
 ## Evidence and limits
 
+I need a project with Search grounding quota (Blaze); without it Check facts falls back to an ungrounded cloud answer and says so.
+
 | Check | Evidence |
 |---|---|
 | Locked runs stay local or refuse; subframe and Remote Config policy is applied before dispatch | [Adapter regressions](tests/hybrid.test.ts) |

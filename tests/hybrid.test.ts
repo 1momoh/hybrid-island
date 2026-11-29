@@ -3,7 +3,7 @@ import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, getToken } from 'firebase/app-check';
 import { fetchAndActivate, getString } from 'firebase/remote-config';
 import { InferenceMode, getGenerativeModel } from 'firebase/ai';
-import { createHybridEngine, friendlyError, parseReplies } from '../src/ai/hybrid';
+import { createHybridEngine, friendlyError, parseReplies, GROUNDING_QUOTA_REASON, GROUNDING_QUOTA_CAVEAT } from '../src/ai/hybrid';
 
 const model = vi.hoisted(() => ({
   initializeDeviceModel: vi.fn(),
@@ -25,7 +25,7 @@ vi.mock('firebase/remote-config', () => ({
   getRemoteConfig: vi.fn(() => ({ settings: {} })),
   ensureInitialized: vi.fn().mockResolvedValue(undefined),
   fetchAndActivate: vi.fn().mockResolvedValue(true),
-  getString: vi.fn((_remote, key) => key === 'sensitive_domains' ? '[]' : 'gemini-2.5-flash-lite'),
+  getString: vi.fn((_remote, key) => key === 'sensitive_domains' ? '[]' : 'gemini-3.5-flash-lite'),
 }));
 vi.mock('../src/config/firebase.config', () => ({
   firebaseConfig: {}, isFirebaseConfigured: () => true, recaptchaSiteKey: '', recaptchaSiteKeyPlaceholder: '',
@@ -43,7 +43,7 @@ function streamed(source: 'on_device' | 'in_cloud') {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(fetchAndActivate).mockResolvedValue(true);
-  vi.mocked(getString).mockImplementation((_remote, key) => key === 'sensitive_domains' ? '[]' : 'gemini-2.5-flash-lite');
+  vi.mocked(getString).mockImplementation((_remote, key) => key === 'sensitive_domains' ? '[]' : 'gemini-3.5-flash-lite');
   model.chromeAdapter = { mode: 'only_on_device' };
   vi.stubGlobal('LanguageModel', { availability: vi.fn().mockResolvedValue('available') });
 });
@@ -139,7 +139,7 @@ describe('second-pass privacy regressions', () => {
   it('waits for remote policy and applies its lock before constructing a model', async () => {
     let finish!: (value: boolean) => void;
     vi.mocked(fetchAndActivate).mockReturnValue(new Promise(resolve => { finish = resolve; }));
-    vi.mocked(getString).mockImplementation((_remote, key) => key === 'sensitive_domains' ? '["example.com"]' : 'gemini-2.5-flash-lite');
+    vi.mocked(getString).mockImplementation((_remote, key) => key === 'sensitive_domains' ? '["example.com"]' : 'gemini-3.5-flash-lite');
     const onRoute = vi.fn();
     model.generateContentStream.mockResolvedValue(streamed('on_device'));
     const pending = engine().run(request, { onRoute });
@@ -206,6 +206,11 @@ describe('second-pass privacy regressions', () => {
     const onEntry = vi.fn();
     await expect(engine().run({ ...request, hostname: 'mail.google.com', action: 'factcheck' }, { onEntry })).rejects.toThrow("Locked site: fresh-facts lookup needs the cloud, so I didn't send anything.");
     expect(initializeApp).not.toHaveBeenCalled();
+    expect(fetchAndActivate).not.toHaveBeenCalled();
+    expect(initializeAppCheck).not.toHaveBeenCalled();
+    expect(getGenerativeModel).not.toHaveBeenCalled();
+    expect(model.generateContentStream).not.toHaveBeenCalled();
+    expect(model.generateContent).not.toHaveBeenCalled();
     expect(onEntry).not.toHaveBeenCalled();
   });
   it('uses ONLY_IN_CLOUD and Google Search with only the selected sentence and counts its length', async () => {
@@ -222,6 +227,8 @@ describe('second-pass privacy regressions', () => {
     expect(parts[0].text).not.toContain('NEVER SEND QUESTION');
     expect(result.entry.charsSentToCloud).toBe(text.length);
     expect(result.grounding).toEqual(grounding);
+    expect(result.entry.grounded).toBe(true);
+    expect(result.caveat).toBeUndefined();
   });
 });
 
@@ -235,4 +242,44 @@ it('rejects ungrounded fact checks before recording a successful result', async 
   const onEntry = vi.fn();
   await expect(engine().run({ ...request, action: 'factcheck' }, { onEntry })).rejects.toThrow('no usable source links');
   expect(onEntry).not.toHaveBeenCalled();
+});
+
+
+describe('grounding quota fallback', () => {
+  it.each([new Error('HTTP 429 You exceeded your current quota'), { code: 'RESOURCE_EXHAUSTED' }, { status: 429 }, new Error('Grounding quota unavailable')])('retries quota failures once without tools and records an honest caveat (%j)', async error => {
+    const text = 'The library opened in 2024.';
+    model.generateContentStream.mockRejectedValueOnce(error).mockResolvedValueOnce(streamed('in_cloud'));
+    const onEntry = vi.fn();
+    const onRoute = vi.fn();
+    const result = await engine().run({ ...request, action: 'factcheck', text, question: 'NEVER SEND QUESTION' }, { onEntry, onRoute });
+    expect(model.generateContentStream).toHaveBeenCalledTimes(2);
+    const params = vi.mocked(getGenerativeModel).mock.calls;
+    expect(params).toHaveLength(2);
+    expect(params[0][1]).toMatchObject({ mode: 'only_in_cloud', inCloudParams: { tools: [{ googleSearch: {} }] } });
+    expect(params[1][1]).toEqual({ mode: 'only_in_cloud', inCloudParams: { model: 'gemini-3.5-flash-lite', generationConfig: { maxOutputTokens: 600 } } });
+    const prompt = model.generateContentStream.mock.calls[1][0];
+    expect(prompt).toContain('Source:\n' + text);
+    expect(prompt).not.toContain('NEVER SEND QUESTION');
+    expect(prompt).toContain('do not claim live verification');
+    expect(result.entry).toMatchObject({ grounded: false, reason: GROUNDING_QUOTA_REASON, actualSource: 'in_cloud', plannedMode: 'only_in_cloud', charsSentToCloud: text.length });
+    expect(result.caveat).toBe(GROUNDING_QUOTA_CAVEAT);
+    expect(result.grounding).toBeUndefined();
+    expect(onEntry).toHaveBeenCalledExactlyOnceWith(result.entry);
+    expect(onRoute).toHaveBeenLastCalledWith(expect.objectContaining({ reason: GROUNDING_QUOTA_REASON }));
+  });
+  it('does not retry non-quota errors', async () => {
+    model.generateContentStream.mockRejectedValueOnce(new Error('403 permission denied'));
+    const onEntry = vi.fn();
+    await expect(engine().run({ ...request, action: 'factcheck' }, { onEntry })).rejects.toThrow('403');
+    expect(model.generateContentStream).toHaveBeenCalledOnce();
+    expect(getGenerativeModel).toHaveBeenCalledOnce();
+    expect(onEntry).not.toHaveBeenCalled();
+  });
+  it('does not retry a failed ungrounded retry', async () => {
+    model.generateContentStream.mockRejectedValue(new Error('429 quota'));
+    const onEntry = vi.fn();
+    await expect(engine().run({ ...request, action: 'factcheck' }, { onEntry })).rejects.toThrow('429');
+    expect(model.generateContentStream).toHaveBeenCalledTimes(2);
+    expect(onEntry).not.toHaveBeenCalled();
+  });
 });

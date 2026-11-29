@@ -80,7 +80,7 @@ for (const button of controls) {
           draft.append(content, copy);
           output.append(draft);
         }
-      } else { renderText(output, result.text); renderGrounding(output, result.grounding); }
+      } else { renderText(output, result.text); renderGrounding(output, result.grounding, result.caveat); }
     } catch (error) {
       const message = friendlyError(error);
       badge.dataset.engine = 'error';

@@ -17,7 +17,13 @@ export function renderText(target: HTMLElement, text: string) {
   }
 }
 
-export function renderGrounding(target: HTMLElement, metadata?: GroundingMetadata) {
+export function renderGrounding(target: HTMLElement, metadata?: GroundingMetadata, caveat?: string) {
+  if (caveat) {
+    const line = document.createElement('p');
+    line.className = 'grounding-caveat';
+    line.textContent = caveat;
+    target.append(line);
+  }
   if (!metadata) return;
   const sources = document.createElement('div');
   sources.className = 'sources';

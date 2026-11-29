@@ -11,6 +11,7 @@ export interface LedgerEntry {
   charsSentToCloud: number;
   charsKeptOnDevice: number;
   reason: string;
+  grounded?: boolean;
 }
 
 export const LEDGER_LIMIT = 50;

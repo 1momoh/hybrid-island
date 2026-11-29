@@ -206,7 +206,7 @@ async function run(selectedAction: Action, explicitContext?: PageContext) {
       }
     } else {
       renderText(output, answer);
-      renderGrounding(output, response.grounding);
+      renderGrounding(output, response.grounding, response.caveat);
       copyButton.hidden = false;
     }
     window.clearInterval(activityTimer);

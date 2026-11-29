@@ -26,6 +26,14 @@ describe('capture and answer presentation', () => {
     expect(target.querySelectorAll('li')).toHaveLength(2);
     expect(target.querySelector('img')).toBeNull();
   });
+  it('shows the ungrounded caveat as a visible line without sources', () => {
+    const target = document.createElement('div');
+    renderText(target, 'Model answer.');
+    renderGrounding(target, undefined, 'I answered from model knowledge; live search was unavailable.');
+    expect(target.querySelector('.grounding-caveat')?.textContent).toContain('live search was unavailable');
+    expect(target.querySelector('.grounding-caveat')?.hasAttribute('hidden')).toBe(false);
+    expect(target.querySelector('a,iframe')).toBeNull();
+  });
   it('shows source links and preserves search attribution in a sandbox that cannot run scripts', () => {
     const target = document.createElement('div');
     renderGrounding(target, { groundingChunks: [{ web: { uri: 'javascript:alert(1)', title: 'Bad' } }, { web: { uri: 'https://example.org/source', title: 'Source' } }], searchEntryPoint: { renderedContent: '<style>p{color:blue}</style><p>Google Search</p><script src="https://evil.example/x.js"></script>' } });

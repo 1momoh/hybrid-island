@@ -1,12 +1,12 @@
 import type { FirebaseOptions } from 'firebase/app';
 
 export const firebaseConfig = {
-  apiKey: 'REPLACE_ME',
-  authDomain: 'REPLACE_ME',
-  projectId: 'REPLACE_ME',
-  storageBucket: 'REPLACE_ME',
-  messagingSenderId: 'REPLACE_ME',
-  appId: 'REPLACE_ME',
+  apiKey: 'AIzaSyAE-YgZ7YyKOg2gjOjYqvW9Xkq3gf9fLbM',
+  authDomain: 'hybrid-island-2026.firebaseapp.com',
+  projectId: 'hybrid-island-2026',
+  storageBucket: 'hybrid-island-2026.firebasestorage.app',
+  messagingSenderId: '820679542985',
+  appId: '1:820679542985:web:cb23a618b8e15d300b6518',
 } satisfies FirebaseOptions;
 
 export const recaptchaSiteKeyPlaceholder = 'RECAPTCHA_SITE_KEY_REPLACE';
