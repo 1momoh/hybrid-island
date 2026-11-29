@@ -11,7 +11,18 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
 });
 
 async function sendToTab(id: number | undefined, message: object) {
-  if (id !== undefined) await chrome.tabs.sendMessage(id, message, { frameId: 0 }).catch(() => undefined);
+  if (id === undefined) return;
+  try {
+    await chrome.tabs.sendMessage(id, message, { frameId: 0 });
+  } catch {
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: id, frameIds: [0] }, files: ['content.js'] });
+      await chrome.tabs.sendMessage(id, message, { frameId: 0 });
+    } catch {
+      await chrome.action.setBadgeText({ tabId: id, text: '!' });
+      await chrome.action.setTitle({ tabId: id, title: 'Hybrid Island needs an HTML web page. Chrome restricts this document; open a regular HTTP(S) page.' });
+    }
+  }
 }
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
@@ -21,11 +32,13 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  let sourceHostname: string | undefined;
+  try { sourceHostname = new URL(info.frameUrl ?? info.pageUrl ?? tab?.url ?? '').hostname; } catch { return; }
   if (info.menuItemId === 'explain') {
-    await sendToTab(tab?.id, { type: 'island/explain', selection: info.selectionText ?? '' });
+    await sendToTab(tab?.id, { type: 'island/explain', selection: info.selectionText ?? '', sourceHostname });
   } else if (info.menuItemId === 'image' && info.srcUrl) {
     const job = crypto.randomUUID();
-    await sendToTab(tab?.id, { type: 'island/image-start', job });
+    await sendToTab(tab?.id, { type: 'island/image-start', job, sourceHostname });
     const url = info.srcUrl;
     try {
       const image = await normalizeImage(await fetchImage(url, 'omit'));
@@ -36,6 +49,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   }
 });
 
+let channelQueue: Promise<unknown> = Promise.resolve();
 let ledgerQueue: Promise<unknown> = Promise.resolve();
 const keys = /^[0-9a-f-]{36}$/;
 const ownPage = (sender: chrome.runtime.MessageSender, page: string) =>
@@ -53,11 +67,16 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   } else if (message.type === 'channel/read' && tabId !== undefined && ownPage(sender, 'island.html') &&
       sender.frameId !== 0 && keys.test(message.id)) {
     const key = `channel-${tabId}`;
-    work = chrome.storage.session.get(key).then(stored => {
+    work = channelQueue.catch(() => undefined).then(async () => {
+      const stored = await chrome.storage.session.get(key);
       const session = stored[key] as { id: string; nonce: string; origin: string; ts: number } | undefined;
       if (!session || session.id !== message.id || Date.now() - session.ts > 30_000) return undefined;
+      await chrome.storage.session.remove(key);
       return { nonce: session.nonce, origin: session.origin };
     });
+    channelQueue = work;
+  } else if (message.type === 'island/setup' && tabId !== undefined && sender.frameId === 0) {
+    work = chrome.tabs.create({ url: chrome.runtime.getURL('onboarding.html') }).then(() => ({ ok: true }));
   } else if ((message.type === 'ledger/record' && ownPage(sender, 'island.html')) ||
              (message.type === 'ledger/clear' && ownPage(sender, 'options.html'))) {
     work = ledgerQueue.catch(() => undefined).then(async () => {

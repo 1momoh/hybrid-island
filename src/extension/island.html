@@ -32,6 +32,7 @@
       <input id="question" name="question" type="text" maxlength="500" placeholder="What should I know about this?" hidden>
       <div class="run-row">
         <button id="run" class="primary" type="submit" disabled>Summarize page <span aria-hidden="true">↗</span></button>
+        <button id="stop" type="button" class="compact" hidden>Stop</button>
         <span id="working" role="status"></span>
       </div>
     </form>
@@ -47,6 +48,7 @@
     <footer class="panel-footer">
       <p id="setup" class="muted" hidden></p>
       <button id="ledger" class="text-button" type="button">Privacy Ledger ↗</button>
+      <button id="hide-site" class="text-button muted" type="button">Hide on this site</button>
       <button id="nano-setup" class="text-button muted" type="button">Nano setup ↗</button>
     </footer>
   </main>

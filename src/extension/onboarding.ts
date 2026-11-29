@@ -9,7 +9,7 @@ const recheck = byId<HTMLButtonElement>('recheck');
 const progress = byId<HTMLProgressElement>('download-progress');
 
 async function check() {
-  const status = await checkNanoAvailability(true);
+  const status = await checkNanoAvailability();
   heading.textContent = {
     available: 'Gemini Nano is ready', downloadable: 'Gemini Nano can download',
     downloading: 'Gemini Nano is downloading', unavailable: 'Gemini Nano is unavailable here',
@@ -50,7 +50,9 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')
   button.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(button.dataset.copy ?? '');
-      button.title = 'Copied';
+      const label = button.textContent;
+      button.textContent = label + ' ✓ Copied';
+      window.setTimeout(() => { button.textContent = label; }, 1500);
     } catch { button.title = 'Select and copy this address'; }
   });
 }

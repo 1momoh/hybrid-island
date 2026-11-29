@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "AI help on any page, with a visible engine and a device-only lock for sensitive sites.",
   "minimum_chrome_version": "139",
-  "permissions": ["storage", "contextMenus", "activeTab"],
+  "permissions": ["storage", "contextMenus", "activeTab", "scripting"],
   "background": { "service_worker": "background.js", "type": "module" },
   "action": { "default_title": "Toggle Hybrid Island" },
   "options_page": "options.html",

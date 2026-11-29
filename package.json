@@ -5,7 +5,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "dependencies": {
-    "firebase": "^13.4.0"
+    "firebase": "13.4.0"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.9",

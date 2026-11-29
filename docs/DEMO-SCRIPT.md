@@ -1,14 +1,24 @@
 # Demo script
 
-Target length 2:30. I narrate in English and use a public article and fictional account or email text.
+I aim for 2:30, using fictional private text and a public article. Before recording I configure Firebase/App Check, download text Nano, and check the chosen HTML pages. I use a configured cloud build to show grounding, rather than implying placeholders can call cloud.
 
 | Time | On screen | Narration |
 |---|---|---|
-| 0:00–0:17 | Landing hero and routing diagram | “I built Hybrid Island for pages I would hesitate to paste into a chatbot. Every action takes a visible route, and a locked site can only use Gemini Nano.” |
-| 0:17–0:40 | Open a normal article. Press Alt+I and run **Summarize page**. Hold on the final badge. | “This pill opens over the page. A regular article starts with device preference. This badge uses the engine Firebase reports, and it also shows how long the request took.” |
-| 0:40–1:00 | Use a long unlocked article on the configured build. Show **Cloud** and the long-page reason. | “This page is over the local input budget, so I prefer the cloud. I show that choice and record the input character count.” |
-| 1:00–1:24 | Lock the same site and summarize. Show section progress, Nano result, and zero sent. | “When I lock it, I split the article into bounded sections, summarize them on Nano, and combine their notes on Nano. The final answer reports zero characters sent.” |
-| 1:24–1:43 | Switch to a prepared Chrome profile with Nano unavailable. Open a locked example and show refusal. | “If Nano is missing, I refuse the locked request. The extension never gives Firebase a cloud inference path for that prompt.” |
-| 1:43–2:02 | Select the fictional message and click **Quick replies**. Copy one draft. | “I can ask for three reply drafts. The cloud and on-device paths both use a structured schema, and each draft has its own copy control.” |
-| 2:02–2:21 | Open **Options → Privacy Ledger**, compare entries, then export JSON. | “The ledger shows the planned route, actual engine, time, and characters sent. It keeps metadata for the last 50 reported results.” |
-| 2:21–2:30 | Landing playground, then terminal verify result. | “I use the same Firebase AI Logic adapter in the playground. The repository includes the extension build and a single verification command.” |
+| 0:00–0:15 | Landing and route table | “I built Hybrid Island to make the device/cloud split visible. I keep sensitive work local and use cloud when the task needs it.” |
+| 0:15–0:38 | Existing article tab, Alt+I, short summary; Esc during inference; completion capsule | “The pill itself grows into the panel. I can collapse it and still see Nano working, then see the engine, time and characters sent.” |
+| 0:38–0:58 | Playground Long article preset, unlocked | “This input is over the local budget, so I prefer cloud. The reason says long page, and the badge follows the engine Firebase reports.” |
+| 0:58–1:18 | Lock same long sample, show section progress, Stop | “With the lock, I split and combine locally. I can stop a long run. A partial answer never becomes a successful ledger entry.” |
+| 1:18–1:43 | Select a public sentence, Check facts; show verdict, links and Google Search suggestions | “Fresh facts need Google Search. I send only this selected sentence with the task instructions, never the page. I show the grounding sources and search attribution.” |
+| 1:43–1:58 | Lock same page, repeat Check facts | “On a locked site I refuse: fresh-facts lookup needs the cloud, so I didn't send anything.” |
+| 1:58–2:13 | Prepared Nano-unavailable profile, locked summary refusal | “If Nano cannot run here, I refuse local work too. The lock never becomes a cloud fallback.” |
+| 2:13–2:30 | Ledger and terminal verification | “I record only validated answers, with the reported engine and input counts. These are successful-result counts, not a network byte meter. I can export the metadata and run the offline verification command.” |
+
+## Why some work stays on the device and some goes to the cloud
+
+| Action | Default engine | Why |
+|---|---|---|
+| Short text actions and image description | Nano preferred | private · instant · works offline once ready; images need image input support |
+| Long unlocked input | Cloud preferred | long page; locked summaries use local sections |
+| Check facts, selected sentence only | Cloud only | fresh facts need Google Search; refuse on locked sites |
+
+I use “instant” as the routing intent, with no fixed latency claim. Evidence: [policy](../tests/policy.test.ts), [scope and grounding](../tests/hybrid.test.ts), [morphing shell](../tests/ui.test.ts), [configured locked network test](../tests/browser-sdk.test.ts), and [activation recovery](../tests/island.test.ts). The landing hero is an illustration. Automated tests use model/Chrome fixtures; live Nano performance and real grounding require the prepared browser and project.

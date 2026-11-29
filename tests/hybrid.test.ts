@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { initializeApp } from 'firebase/app';
+import { initializeAppCheck, getToken } from 'firebase/app-check';
+import { fetchAndActivate, getString } from 'firebase/remote-config';
 import { InferenceMode, getGenerativeModel } from 'firebase/ai';
 import { createHybridEngine, friendlyError, parseReplies } from '../src/ai/hybrid';
 
@@ -17,7 +20,13 @@ vi.mock('firebase/app', () => ({ initializeApp: vi.fn() }));
 vi.mock('firebase/app-check', () => ({
   initializeAppCheck: vi.fn(), CustomProvider: class {}, getToken: vi.fn().mockResolvedValue({ token: 'fixture' }),
 }));
-vi.mock('firebase/remote-config', () => ({ isSupported: vi.fn().mockResolvedValue(false) }));
+vi.mock('firebase/remote-config', () => ({
+  isSupported: vi.fn().mockResolvedValue(true),
+  getRemoteConfig: vi.fn(() => ({ settings: {} })),
+  ensureInitialized: vi.fn().mockResolvedValue(undefined),
+  fetchAndActivate: vi.fn().mockResolvedValue(true),
+  getString: vi.fn((_remote, key) => key === 'sensitive_domains' ? '[]' : 'gemini-2.5-flash-lite'),
+}));
 vi.mock('../src/config/firebase.config', () => ({
   firebaseConfig: {}, isFirebaseConfigured: () => true, recaptchaSiteKey: '', recaptchaSiteKeyPlaceholder: '',
 }));
@@ -33,6 +42,8 @@ function streamed(source: 'on_device' | 'in_cloud') {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(fetchAndActivate).mockResolvedValue(true);
+  vi.mocked(getString).mockImplementation((_remote, key) => key === 'sensitive_domains' ? '[]' : 'gemini-2.5-flash-lite');
   model.chromeAdapter = { mode: 'only_on_device' };
   vi.stubGlobal('LanguageModel', { availability: vi.fn().mockResolvedValue('available') });
 });
@@ -111,4 +122,117 @@ describe('Firebase hybrid adapter', () => {
   it.each([['429 RESOURCE_EXHAUSTED', 'quota'], ['403 permission-denied', 'App Check'], ['network error', 'connection']])(
     'maps %s to a usable error', (raw, expected) => expect(friendlyError(new Error(raw))).toContain(expected),
   );
+});
+
+
+describe('second-pass privacy regressions', () => {
+  it('does not initialize Firebase or fetch Remote Config before an action, including locked capture', async () => {
+    const instance = engine();
+    await instance.ready;
+    expect(initializeApp).not.toHaveBeenCalled();
+    expect(fetchAndActivate).not.toHaveBeenCalled();
+    model.generateContentStream.mockResolvedValue(streamed('on_device'));
+    await instance.run({ ...request, hostname: 'mail.google.com' });
+    expect(fetchAndActivate).not.toHaveBeenCalled();
+    expect(initializeAppCheck).not.toHaveBeenCalled();
+  });
+  it('waits for remote policy and applies its lock before constructing a model', async () => {
+    let finish!: (value: boolean) => void;
+    vi.mocked(fetchAndActivate).mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    vi.mocked(getString).mockImplementation((_remote, key) => key === 'sensitive_domains' ? '["example.com"]' : 'gemini-2.5-flash-lite');
+    const onRoute = vi.fn();
+    model.generateContentStream.mockResolvedValue(streamed('on_device'));
+    const pending = engine().run(request, { onRoute });
+    await vi.waitFor(() => expect(fetchAndActivate).toHaveBeenCalled());
+    expect(getGenerativeModel).not.toHaveBeenCalled();
+    finish(true);
+    await pending;
+    expect(onRoute).toHaveBeenCalledWith(expect.objectContaining({ locked: true, mode: 'only_on_device' }));
+    expect(initializeAppCheck).not.toHaveBeenCalled();
+  });
+  it('fails closed to local when remote policy cannot be verified', async () => {
+    vi.mocked(fetchAndActivate).mockRejectedValue(new Error('offline'));
+    model.generateContentStream.mockResolvedValue(streamed('on_device'));
+    expect((await engine().run(request)).entry.plannedMode).toBe('only_on_device');
+    expect(initializeAppCheck).not.toHaveBeenCalled();
+  });
+  it('does not pre-fetch App Check before cloud-first SDK fallback', async () => {
+    vi.mocked(getToken).mockRejectedValue(new Error('offline'));
+    model.generateContentStream.mockResolvedValue(streamed('on_device'));
+    const result = await engine().run({ ...request, text: 'x'.repeat(24000) });
+    expect(result.entry.plannedMode).toBe('prefer_in_cloud');
+    expect(result.entry.reason).toContain('cloud failed, Nano fallback');
+    expect(getToken).not.toHaveBeenCalled();
+  });
+  it('locks a sensitive subframe even on an unlocked parent', async () => {
+    vi.stubGlobal('LanguageModel', undefined);
+    await expect(engine().run({ ...request, sourceHostname: 'stripe.com' })).rejects.toThrow('nothing was sent');
+    expect(fetchAndActivate).not.toHaveBeenCalled();
+    expect(getGenerativeModel).not.toHaveBeenCalled();
+  });
+  it.each(['', '   '])('never records empty output %j', async text => {
+    model.generateContentStream.mockResolvedValue({ stream: (async function* () {})(), response: Promise.resolve({ text: () => text, inferenceSource: 'on_device' }) });
+    const onEntry = vi.fn();
+    await expect(engine().run(request, { onEntry })).rejects.toThrow('empty answer');
+    expect(onEntry).not.toHaveBeenCalled();
+  });
+  it('validates structured output before writing any ledger entry', async () => {
+    model.generateContent.mockResolvedValue({ response: { text: () => '{"replies":[]}', inferenceSource: 'on_device' } });
+    const onEntry = vi.fn();
+    await expect(engine().run({ ...request, action: 'replies' }, { onEntry })).rejects.toThrow('three reply drafts');
+    expect(onEntry).not.toHaveBeenCalled();
+  });
+  it('releases the pinned SDK native session after each run', async () => {
+    const destroy = vi.fn();
+    Reflect.set(model.chromeAdapter, 'oldSession', { destroy });
+    model.generateContentStream.mockResolvedValue(streamed('on_device'));
+    await engine().run(request);
+    expect(destroy).toHaveBeenCalledOnce();
+    expect(Reflect.get(model.chromeAdapter, 'oldSession')).toBeUndefined();
+  });
+  it('stops between map chunks and records no partial result', async () => {
+    const controller = new AbortController();
+    const onEntry = vi.fn();
+    model.generateContent.mockImplementationOnce(async () => {
+      controller.abort();
+      return { response: { inferenceSource: 'on_device', text: () => 'notes' } };
+    });
+    await expect(engine().run({ ...request, hostname: 'mail.google.com', text: 'x'.repeat(34000), signal: controller.signal }, { onEntry })).rejects.toThrow();
+    expect(model.generateContent).toHaveBeenCalledOnce();
+    expect(model.generateContentStream).not.toHaveBeenCalled();
+    expect(onEntry).not.toHaveBeenCalled();
+  });
+  it('refuses fresh-facts lookup on a locked site without initializing Firebase', async () => {
+    const onEntry = vi.fn();
+    await expect(engine().run({ ...request, hostname: 'mail.google.com', action: 'factcheck' }, { onEntry })).rejects.toThrow("Locked site: fresh-facts lookup needs the cloud, so I didn't send anything.");
+    expect(initializeApp).not.toHaveBeenCalled();
+    expect(onEntry).not.toHaveBeenCalled();
+  });
+  it('uses ONLY_IN_CLOUD and Google Search with only the selected sentence and counts its length', async () => {
+    const text = 'The library opened in 2024.';
+    const grounding = { groundingChunks: [{ web: { uri: 'https://example.org/source', title: 'Library' } }], searchEntryPoint: { renderedContent: '<div>Google Search</div>' } };
+    const response = streamed('in_cloud');
+    response.response = Promise.resolve({ text: () => 'Supported.', inferenceSource: 'in_cloud', candidates: [{ groundingMetadata: grounding }] } as never);
+    model.generateContentStream.mockResolvedValue(response);
+    const result = await engine().run({ ...request, action: 'factcheck', text, question: 'NEVER SEND QUESTION' });
+    expect(getGenerativeModel).toHaveBeenCalledWith(undefined, expect.objectContaining({ mode: 'only_in_cloud', inCloudParams: expect.objectContaining({ tools: [{ googleSearch: {} }] }) }));
+    const [parts] = model.generateContentStream.mock.calls[0];
+    expect(parts).toHaveLength(1);
+    expect(parts[0].text).toContain(text);
+    expect(parts[0].text).not.toContain('NEVER SEND QUESTION');
+    expect(result.entry.charsSentToCloud).toBe(text.length);
+    expect(result.grounding).toEqual(grounding);
+  });
+});
+
+
+it('rejects multi-sentence fact checks before inference', async () => {
+  await expect(engine().run({ ...request, action: 'factcheck', text: 'First sentence. Second sentence.' })).rejects.toThrow('Select one sentence');
+  expect(getGenerativeModel).not.toHaveBeenCalled();
+});
+it('rejects ungrounded fact checks before recording a successful result', async () => {
+  model.generateContentStream.mockResolvedValue(streamed('in_cloud'));
+  const onEntry = vi.fn();
+  await expect(engine().run({ ...request, action: 'factcheck' }, { onEntry })).rejects.toThrow('no usable source links');
+  expect(onEntry).not.toHaveBeenCalled();
 });

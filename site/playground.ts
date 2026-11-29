@@ -2,6 +2,8 @@ import { createHybridEngine, friendlyError } from '../src/ai/hybrid';
 import { appendEntry, ledgerTotals } from '../src/core/ledger';
 import type { LedgerEntry } from '../src/core/ledger';
 import type { Action } from '../src/core/prompts';
+import { renderText, renderGrounding } from '../src/extension/render';
+import { estimateTokens } from '../src/core/tokens';
 import { byId, copyText, formatLatency } from '../src/extension/ui';
 
 const input = byId<HTMLTextAreaElement>('play-input');
@@ -24,11 +26,20 @@ try {
   for (const button of controls) button.disabled = true;
 }
 
+function meter() { byId('play-meter').textContent = `~${estimateTokens(input.value).toLocaleString()} / 5,000 est. tokens · ${input.value.length.toLocaleString()} characters`; }
+input.addEventListener('input', meter);
+const shortSample = input.value;
+byId('preset-short').addEventListener('click', () => { input.value = shortSample; meter(); });
+byId('preset-long').addEventListener('click', () => { input.value = 'A community library shares books and hosts free events. '.repeat(460).slice(0, 24800); meter(); });
+meter();
 for (const button of controls) {
   button.addEventListener('click', async () => {
     if (!engine) return;
     const action = button.dataset.action as Action;
+    const selectedSentence = input.value.slice(input.selectionStart, input.selectionEnd);
+    if (action === 'factcheck' && !selectedSentence.trim()) { note.textContent = 'Select a sentence in the source field first.'; return; }
     for (const control of controls) control.disabled = true;
+    byId<HTMLButtonElement>('preset-short').disabled = byId<HTMLButtonElement>('preset-long').disabled = true;
     lockSwitch.disabled = input.disabled = true;
     badge.dataset.engine = 'working';
     engineLabel.textContent = 'Checking route…';
@@ -37,7 +48,7 @@ for (const button of controls) {
     const hostname = location.hostname || 'playground.local';
     try {
       const result = await engine.run({
-        hostname, action, text: input.value, tone: 'Shorter',
+        hostname, action, text: action === 'factcheck' ? selectedSentence : input.value, tone: 'Shorter',
         userLocks: lockSwitch.checked ? [hostname] : [],
       }, {
         onRoute: route => { engineLabel.textContent = 'Working'; reason.textContent = route.reason; reason.hidden = false; },
@@ -69,7 +80,7 @@ for (const button of controls) {
           draft.append(content, copy);
           output.append(draft);
         }
-      } else output.textContent = result.text;
+      } else { renderText(output, result.text); renderGrounding(output, result.grounding); }
     } catch (error) {
       const message = friendlyError(error);
       badge.dataset.engine = 'error';
@@ -79,6 +90,7 @@ for (const button of controls) {
     } finally {
       for (const control of controls) control.disabled = false;
       lockSwitch.disabled = input.disabled = false;
+      byId<HTMLButtonElement>('preset-short').disabled = byId<HTMLButtonElement>('preset-long').disabled = false;
     }
   });
 }

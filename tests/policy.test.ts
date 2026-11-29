@@ -66,3 +66,15 @@ describe('privacy policy', () => {
     });
   });
 });
+
+
+describe('fresh facts routing', () => {
+  it('requires cloud regardless of Nano readiness or input size on unlocked sites', () => {
+    expect(decideRoute({ hostname: 'example.org', action: 'factcheck', estTokens: 20, nanoAvailability: 'available' })).toMatchObject({ mode: 'only_in_cloud', allowed: true, reason: 'fresh facts need Google Search' });
+  });
+  it('refuses locked sites and sensitive subframes for fresh facts', () => {
+    for (const host of [{ hostname: 'mail.google.com' }, { hostname: 'example.org', sourceHostname: 'stripe.com' }]) {
+      expect(decideRoute({ ...host, action: 'factcheck', estTokens: 20, nanoAvailability: 'available' })).toMatchObject({ allowed: false, refusal: "Locked site: fresh-facts lookup needs the cloud, so I didn't send anything." });
+    }
+  });
+});

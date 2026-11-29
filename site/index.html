@@ -42,7 +42,7 @@
             </div>
           </div>
           <div class="mock-island">
-            <div class="mock-collapsed"><i></i><span>Locked · device only</span></div>
+            
             <div class="mock-expanded">
               <div class="mock-header"><strong>Hybrid Island</strong><span class="mini-lock">Locked</span></div>
               <div class="mock-result">
@@ -80,6 +80,16 @@
       </div>
     </section>
 
+    <section class="section wrap">
+      <h2>Why some work stays on the device and some goes to the cloud</h2>
+      <p>I use the smallest route that fits the task. “Instant” describes the local route's intent; latency depends on hardware and download state.</p>
+      <table><thead><tr><th>Action</th><th>Default engine</th><th>Why</th></tr></thead><tbody>
+      <tr><td>Short summaries, explain, rewrite, replies, ask, image</td><td>Nano preferred</td><td>private · instant · works offline once downloaded; image capability required only for images</td></tr>
+      <tr><td>Long summary (&gt;5,000 estimated tokens)</td><td>Cloud preferred on unlocked sites</td><td>long page; locked summaries split locally</td></tr>
+      <tr><td>Check facts (selected sentence only)</td><td>Cloud only</td><td>fresh facts need Google Search; refused on locked sites</td></tr>
+      </tbody></table>
+      <p>Routing evidence: <a href="https://github.com/1momoh/hybrid-island/blob/main/tests/policy.test.ts">policy tests</a> and <a href="https://github.com/1momoh/hybrid-island/blob/main/tests/hybrid.test.ts">adapter tests</a>. The preview above is illustrative; browser and cloud smoke tests need configured services.</p>
+    </section>
     <section id="playground" class="section playground wrap" aria-labelledby="play-title">
       <div class="play-heading">
         <p class="eyebrow">LIVE PLAYGROUND</p>
@@ -90,11 +100,15 @@
         <div class="live-input">
           <label for="play-input">Source text</label>
           <textarea id="play-input" maxlength="240000" rows="6">Hi Jordan, quick update on the library fundraiser. We moved the book sale to Saturday, May 18, from 10 a.m. to 2 p.m. Donations can be dropped off at the front desk until Thursday. Could you confirm whether you can cover the first volunteer shift?</textarea>
+          <p id="play-meter" class="play-note" aria-live="polite"></p>
+          <div class="play-actions"><button type="button" id="preset-short">Short email (~60 tokens)</button><button type="button" id="preset-long">Long article (~6,200 tokens)</button></div>
+          <p class="play-note">For Check facts, select one sentence inside the source field.</p>
           <label class="switch"><input type="checkbox" id="play-lock"><span class="switch-track"></span>Lock to device</label>
           <div class="play-actions">
             <button type="button" data-action="summarize">Summarize</button>
             <button type="button" data-action="rewrite">Rewrite shorter</button>
             <button type="button" data-action="replies">Quick replies</button>
+            <button type="button" data-action="factcheck">Check facts</button>
           </div>
           <p id="play-note" class="play-note" role="status"></p>
         </div>
@@ -123,7 +137,7 @@
         <h2>Get Gemini Nano ready.</h2>
         <ol>
           <li>Use desktop Chrome 139+ with about 22 GB of free disk space and supported hardware. Check Chrome’s requirements for the applicable RAM or VRAM path.</li>
-          <li>Enable <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code>, then restart Chrome.</li>
+          <li>Enable the text Prompt API in Chrome if needed. Image descriptions additionally need <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code>. Restart after changing flags.</li>
           <li>Use the extension welcome page to download Nano. Check Chrome’s model status at <code>chrome://on-device-internals</code>.</li>
         </ol>
       </div>
@@ -131,7 +145,7 @@
   </main>
   <footer class="site-footer wrap">
     <a class="brand" href="#top"><span class="glyph" aria-hidden="true"></span>Hybrid Island</a>
-    <div><a href="https://github.com/1momoh/hybrid-island">GitHub ↗</a><a href="VIDEO_URL_PLACEHOLDER">Demo video ↗</a></div>
+    <div><a data-config-link="HOSTED_URL" href="https://hybrid-island-REPLACE.web.app">Hosted playground ↗</a><a href="https://github.com/1momoh/hybrid-island">GitHub ↗</a><a data-config-link="VIDEO_URL" href="VIDEO_URL_PLACEHOLDER">Demo video ↗</a></div>
   </footer>
 </body>
 </html>

@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import { releaseLinks } from './release-links.mjs';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { deflateRawSync, deflateSync, crc32 } from 'node:zlib';
@@ -18,6 +19,9 @@ await Promise.all([
   ...['index.html', 'site.css'].map(file => cp(join('site', file), join(site, file))),
   ...['LICENSE'].map(file => cp(file, join(extension, file))),
 ]);
+
+// Placeholder release URLs never ship as broken anchors.
+await writeFile(join(site, 'index.html'), releaseLinks(await readFile(join(site, 'index.html'), 'utf8')));
 
 function pngChunk(kind, data) {
   const name = Buffer.from(kind);
@@ -72,7 +76,7 @@ async function zip(dir) {
   let offset = 0;
   for (const file of files) {
     const path = join(file.parentPath, file.name);
-    const name = Buffer.from(path.slice(dir.length + 1));
+    const name = Buffer.from(path.slice(dir.length + 1).replaceAll('\\', '/'));
     const data = await readFile(path);
     const compressed = deflateRawSync(data);
     const local = Buffer.alloc(30);

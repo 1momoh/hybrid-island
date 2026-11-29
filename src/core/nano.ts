@@ -25,11 +25,11 @@ export async function checkNanoAvailability(image = false): Promise<NanoAvailabi
   return 'unavailable';
 }
 
-export async function warmUp(onProgress: (fraction: number) => void): Promise<void> {
+export async function warmUp(onProgress: (fraction: number) => void, image = false): Promise<void> {
   const api = model();
   if (!api) throw new Error('The Chrome Prompt API is unavailable.');
   const session = await api.create({
-    ...deviceOptions(true),
+    ...deviceOptions(image),
     monitor(monitor) {
       monitor.addEventListener('downloadprogress', event => onProgress(event.loaded));
     },

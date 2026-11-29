@@ -3,7 +3,7 @@ import type { ImageInput } from '../core/prompts';
 
 const MAX_BYTES = 20_000_000;
 const MAX_DIMENSION = 1_280;
-export const IMAGE_ERROR = 'This image could not be read. Try opening the image directly, then right-click it again.';
+export const IMAGE_ERROR = 'Image security (CORS) or its format blocked reading this image. Open it in a new tab, then right-click it again.';
 
 export async function fetchImage(url: string, credentials: RequestCredentials): Promise<Blob> {
   if (url.length > MAX_BYTES * 1.4 || !['https:', 'http:', 'blob:', 'data:'].includes(new URL(url).protocol)) {

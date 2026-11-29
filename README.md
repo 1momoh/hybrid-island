@@ -1,149 +1,87 @@
 # Hybrid Island
 
-I route each AI action through a visible privacy policy. Sensitive sites and sites you lock run only on Gemini Nano. Other sites may use Gemini in the cloud, and every reported result shows where it ran.
+I built a Dynamic Island for Chrome that explains its engine choice. The black pill morphs into the controls at the same anchor; collapsed requests show live activity, and completed answers briefly show latency and characters sent. I keep sensitive sites on Gemini Nano or refuse the action. **Check facts** makes the cloud useful for something Nano cannot supply: fresh evidence from Google Search.
 
-People who want help with an email, bank statement, medical portal, or internal document can end up pasting sensitive text into a chatbot. I built a small browser control that can work with the page directly and refuse to send a locked prompt to cloud inference. Chrome runs its built-in model on the device. [Chrome built-in AI](https://developer.chrome.com/docs/ai/built-in)
-
-<!-- CI badge placeholder -->
 [![Verify](https://github.com/1momoh/hybrid-island/actions/workflows/ci.yml/badge.svg)](https://github.com/1momoh/hybrid-island/actions/workflows/ci.yml)
 
 ## Judges: start here
 
-Allow five minutes once Chrome and the extension are ready.
+1. With dependencies available, run `pnpm verify` offline. Load `dist/extension` unpacked in `chrome://extensions`, or extract `site-dist/hybrid-island-extension.zip`.
+2. Open an HTML article, including a tab already open at install. Click the extension action, press **Alt+I**, or use a selection/image context menu. Those entry points inject the content script when it is missing.
+3. Summarize a short page. Collapse with **Esc** while it runs; watch the pulsing activity and completion capsule. Reopen for the reported engine and route reason. Drag the collapsed pill horizontally if it overlaps a search bar; **Hide on this site** removes it until explicitly reopened.
+4. Try the playground's **Long article** preset, then lock it and repeat. Configured unlocked long inputs prefer cloud; locked summaries split and combine on Nano. **Stop** interrupts a running action.
+5. Select one sentence on an unlocked page and use **Check facts**. Inspect the verdict, source links and Google Search attribution. Lock the site and repeat: “Locked site: fresh-facts lookup needs the cloud, so I didn't send anything.”
+6. Review **Options → Privacy Ledger** and export its metadata. Refused, empty, malformed and cancelled results never become successful ledger rows.
 
-1. Open the hosted page and try the sample in the **Live playground**. Click **Summarize**, then read the engine badge, route, latency, and ledger line. If the hosted URL is still a placeholder, serve the built `site-dist` over localhost or HTTPS.
-2. For the extension path, extract the release ZIP or build locally. In `chrome://extensions`, turn on Developer mode and choose **Load unpacked**. Select the extracted directory or `dist/extension`.
-3. Open a normal article. Click the pill or press **Alt+I**, then run **Summarize page**. Read the **On-device** or **Cloud** badge and the reason beneath the answer. Use a configured build to see cloud inference.
-4. Open `mail.google.com` or click **Lock site** on a regular article. Run the same action. If Nano is ready, look for **On-device** and **0 characters sent**. If Nano is unavailable, look for the refusal. Use a long locked article to see the section-by-section progress.
-5. Open **Options → Privacy Ledger**. Compare the planned mode, actual engine, elapsed time, and characters sent. Export the rows as JSON.
+## Why some work stays on the device and some goes to the cloud
 
-## One-command verify
-
-With Node 24 and pnpm:
-
-```sh
-pnpm install && pnpm verify
-```
-
-A successful run ends with `Verify: N/N checks passed`, with both counts equal. With dependencies already installed, I use `pnpm verify` offline.
-
-## Live links
-
-- [Hosted playground](https://hybrid-island-REPLACE.web.app) (project URL placeholder)
-- [Demo video](VIDEO_URL_PLACEHOLDER) (video placeholder)
-- [Source repository](https://github.com/1momoh/hybrid-island)
-- The built extension archive is `site-dist/hybrid-island-extension.zip`.
-
-## How Firebase AI Logic is used
-
-| Feature | File | Verification |
+| Action | Default engine | Why |
 |---|---|---|
-| `getAI` with `new GoogleAIBackend()` and per-action `getGenerativeModel` | [hybrid.ts](src/ai/hybrid.ts) | [Adapter tests](tests/hybrid.test.ts) |
-| `ONLY_ON_DEVICE`, `PREFER_ON_DEVICE`, `PREFER_IN_CLOUD` | [policy.ts](src/core/policy.ts), [hybrid.ts](src/ai/hybrid.ts) | [Policy matrix](tests/policy.test.ts) |
-| Actual `inferenceSource` and latency in the badge | [hybrid.ts](src/ai/hybrid.ts), [island.ts](src/extension/island.ts) | [Reported-engine and ledger test](tests/hybrid.test.ts) |
-| Three drafts via Firebase schema for cloud and JSON Schema constraint for Nano | [hybrid.ts](src/ai/hybrid.ts) | [Dual schema test](tests/hybrid.test.ts) |
-| Multimodal text and JPEG/PNG inline data | [background.ts](src/extension/background.ts), [image.ts](src/extension/image.ts), [hybrid.ts](src/ai/hybrid.ts) | [Inline data test](tests/hybrid.test.ts) |
-| Text streaming for summarize, explain, rewrite, and ask | [hybrid.ts](src/ai/hybrid.ts) | [Stream and final response test](tests/hybrid.test.ts) |
-| App Check with an MV3 custom provider and registered debug token, or hosted reCAPTCHA v3 | [hybrid.ts](src/ai/hybrid.ts), [options.ts](src/extension/options.ts) | `pnpm verify` and configured cloud smoke test |
-| Remote Config keys `cloud_model` and `sensitive_domains`, fetched asynchronously | [hybrid.ts](src/ai/hybrid.ts) | [Merged policy test](tests/policy.test.ts), configured project smoke test |
+| Short summarize, explain, rewrite, replies, ask, image | `PREFER_ON_DEVICE` | private · instant · works offline after download; image capability only for image requests |
+| Long input (>5,000 estimated tokens) | `PREFER_IN_CLOUD` on unlocked sites | long page; locked summaries use local map-reduce |
+| Check facts, selected sentence only | `ONLY_IN_CLOUD` | fresh facts need Google Search; refused on locked sites |
+| Any allowed action on a locked site | `ONLY_ON_DEVICE` | no cloud inference path; refuse if Nano cannot run it |
 
-## Claims
+“Instant” describes the local route's intent, not a latency guarantee. Hardware, input size and initial downloads affect speed. These rules are covered by [policy tests](tests/policy.test.ts), [adapter tests](tests/hybrid.test.ts), and the [real browser SDK test](tests/browser-sdk.test.ts).
 
-| Claim | How to check | Code | Test |
-|---|---|---|---|
-| A locked prompt has no cloud inference path | Lock a site and compare Nano ready versus unavailable | [policy](src/core/policy.ts), [adapter guard](src/ai/hybrid.ts) | [Refusal and fail-closed tests](tests/hybrid.test.ts) |
-| Locked long summaries use local map-reduce | Lock a long article and watch section progress | [chunker](src/core/tokens.ts), [adapter](src/ai/hybrid.ts) | [Map-reduce test](tests/hybrid.test.ts) |
-| Large unlocked prompts prefer cloud | On a configured build, summarize a page over the estimated local budget | [policy](src/core/policy.ts) | [5,000-token boundary test](tests/policy.test.ts) |
-| The badge and ledger follow the reported source | Run an action and compare the pill, answer, and ledger row | [adapter](src/ai/hybrid.ts), [ledger](src/core/ledger.ts) | [Source and counting tests](tests/hybrid.test.ts) |
-| The page cannot supply trusted iframe messages | Send a forged connect message with a guessed nonce | [channel](src/core/channel.ts), [background](src/extension/background.ts) | [Hostile `postMessage` rejection test](tests/core.test.ts) |
+## Build and verify
 
-## Criteria map
-
-| Criterion | Evidence |
-|---|---|
-| Technical implementation | Three SDK modes, streamed final source, locked map-reduce, image parts, dual reply schemas, App Check, and Remote Config |
-| Design | Compact keyboard-accessible pill, clear lock control, progress states, per-response badges, and a downloadable ledger |
-| Impact | Local assistance for email, statements, portals, and internal pages whose content users want to keep on the device |
-| Idea quality | A single privacy rule applies across actions, and the actual engine is visible and auditable afterward |
-
-## How it works
-
-```text
-Web page → content script → closed-shadow pill
-                              │ authenticated MessagePort
-                              ▼
-                         extension iframe
-                              │ site policy + budget
-                              ▼
-                       Firebase AI Logic
-                         │             │
-                         ▼             ▼
-                  Chrome Gemini Nano   Gemini cloud
-                         └──────┬──────┘
-                         actual engine
-                         → badge + ledger
-```
-
-The content script captures a bounded excerpt of main page text and selection. The background worker registers an origin-bound nonce for that frame. The iframe checks the browser-provided parent, origin, and nonce before accepting a transferred port. The page sees a readiness signal. The token and page context travel through the targeted connection or private port. The worker serializes ledger writes across tabs.
-
-## Trust model
-
-| Item | Where it goes / who holds it |
-|---|---|
-| Locked text and normalized image inference inputs | The extension iframe and the Chrome on-device model. The local-only path uses the SDK’s Chrome adapter and stops if the adapter is missing. |
-| Unlocked prompt | Nano first for short inputs. If the SDK selects cloud, the chosen action sends the scoped prompt and image bytes when applicable to Firebase AI Logic. Long unlocked prompts prefer cloud. |
-| Image acquisition | The worker first attempts an unauthenticated fetch, then the content script can retry with the page’s same-origin credentials. This reads the source image and may re-request its existing URL. I request no extra image host permissions. CORS, auth, or unsupported formats can prevent retrieval. |
-| Lock preferences and ledger | Chrome sync stores lock and unlock patterns and preferences. Extension local storage holds ledger metadata for the last 50 reported results. The ledger stores no prompts, selections, or answers. |
-| Firebase web config | Public by design, in the source config and bundles. |
-| Gemini API key | Held server-side by Firebase AI Logic. |
-| App Check debug token | Entered locally in Options, stored in extension local storage, and exchanged with Firebase App Check. It is never committed or included in a release. The SDK logs the supplied debug token in App Check debug mode, so I keep debug console captures private. |
-| Hosted App Check | Uses the public reCAPTCHA site key. Firebase App Check loads its provider script in the hosted page. The extension uses the custom provider and ships with the default MV3 extension CSP. |
-
-## Try to break it
-
-- Disable Nano and run a locked request. Expect “Locked to this device and Gemini Nano isn't available here — nothing was sent.” Test: `refuses locked sites when Nano is unavailable without cloud fallback`.
-- From a page, post a fake connect event with a guessed nonce or a forged hostname. The channel stays closed and the policy identity is checked separately. Test: `rejects hostile page postMessage without the registered nonce`.
-
-## Real vs simulated and honest limits
-
-I use real Firebase AI Logic for the extension and playground. The landing hero is an illustration. Automated tests use deterministic model responses, including an integration test against the real browser Firebase SDK with a stubbed Chrome Prompt API.
-
-- Desktop Chrome 139+ and compatible hardware are required for on-device inference. The Prompt API can require an initial download, a browser setting, and a local click. When a context-menu action needs a download, the panel asks for that click.
-- I estimate roughly four characters per token, use a 5,000-token input budget to leave headroom against Nano's approximate 6,000-token limit, and split long summaries into roughly 3,500-token sections. Actual tokenization varies by language and content. Other oversized locked actions ask for a shorter selection. I cap capture at 240,000 page characters.
-- I use the hybrid preview SDK for single-turn actions and never call chat, tools, or device-side token counting. Some Chromium versions, embedded page policies, restricted URLs, or managed settings can prevent injection or disable the Prompt API in the frame. The pill runs on HTTP(S) sites where Chrome allows extensions.
-- An unconfigured build can run Nano. Firebase AI 3.1.0 (bundled in Firebase 13.4.0) checks that the app config's `apiKey` and `projectId` are nonempty when constructing a model. Placeholders pass those construction checks, and the browser implementation's `ONLY_ON_DEVICE` branch never calls cloud inference. I verify that the Chrome adapter exists before inference, and use device-only routing when cloud setup is incomplete.
-- The ledger counts prompt characters, including instructions, plus base64 characters for image input. For map-reduce it counts the cleaned source once. It records reported answers over the last 50 runs. Failed attempts and failed cloud-first attempts that ultimately report an on-device answer are outside the outbound count. The hard-locked route avoids those cloud attempts entirely.
-- Domain patterns are conservative heuristics. I can lock any sensitive site missed by the defaults. If Remote Config is unavailable at startup, the bundled rules and user lock settings apply while I load cached or fresh configuration.
-- For the extension I use an App Check debug token. For deployed cloud use I enforce App Check on Firebase AI Logic in the Firebase console. When no cloud setup is present, the UI reports the missing setup and keeps local actions available.
-
-## Chrome setup for Gemini Nano
-
-1. Use Chrome 139+ on a supported desktop OS. Have about 22 GB of free space and check the applicable GPU or CPU requirements (4 GB+ VRAM or 16 GB+ system RAM, depending on the path).
-2. Paste `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` into the address bar, select **Enabled** if the flag is present, and relaunch.
-3. Open the extension welcome page and click **Download Gemini Nano now** if offered. Check `chrome://on-device-internals` and use **Recheck** once Chrome is done. [Chrome Prompt API setup](https://developer.chrome.com/docs/ai/prompt-api)
-
-## Build from source
+I use Node 24 and pnpm with the installed dependencies:
 
 ```sh
-pnpm install --frozen-lockfile
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm verify
 ```
 
-The build produces `dist/extension/`, `site-dist/`, and the install ZIP. Chrome loads the extracted directory through **Load unpacked**. Serve `site-dist` over a local web server to use ES modules and the live playground.
+Verification ends with `Verify: N/N checks passed` (equal counts and exit zero). Build outputs are `dist/extension`, `site-dist`, and `site-dist/hybrid-island-extension.zip`. I normalize ZIP separators and use Windows command shims in verify. A fresh dependency setup can use `pnpm install --frozen-lockfile`; no installation is needed for the offline checks above.
 
-## Deploy your own
+## Configuration: one source file
 
-1. Create a Firebase web app, enable AI Logic with the Gemini Developer API backend, and copy the public web config into [firebase.config.ts](src/config/firebase.config.ts).
-2. Register the hosted web app with reCAPTCHA v3 in App Check and fill in `recaptchaSiteKey`. Register the debug token separately for extension testing. Paste it into the installed extension's **Options** and reload website tabs. Enable Firebase AI Logic enforcement in App Check.
-3. Set optional Remote Config string keys `cloud_model` (default `gemini-2.5-flash-lite`) and `sensitive_domains` (JSON array, default `[]`). Sensitive patterns append to the bundled defaults.
-4. Replace the project placeholder in `.firebaserc`. Build with `pnpm build` and run `firebase deploy --only hosting` with the authenticated Firebase CLI. Fill in the hosted and demo links for submission.
+I swap public Firebase web values and the hosted reCAPTCHA v3 site key in **[src/config/firebase.config.ts](src/config/firebase.config.ts)**, then rebuild. I deliberately leave the submitted values as placeholders. No Gemini server key or App Check debug token belongs in that file.
 
-## Disclosures
+1. In my Firebase project I enable AI Logic with the Gemini Developer API backend and fill the public web config in that file.
+2. For the extension I register an App Check debug token and enter it in **Options**, stored locally. App Check uses that registered debug token with a fail-closed `CustomProvider` stub to avoid remote scripts under MV3. Hosted App Check uses reCAPTCHA v3. I enforce App Check for AI Logic in the Firebase console.
+3. Optional Remote Config string keys are `cloud_model` (default `gemini-2.5-flash-lite`) and `sensitive_domains` (JSON array). Patterns append to bundled defaults. I cache validated policy in extension local storage (web: localStorage). I load the cache before first policy display. An unlocked user action awaits refresh before inference; if no valid policy is available, cloud is disabled. Fetch timeout is 3 seconds and minimum interval is 60 seconds. Known locked sites never refresh Firebase configuration.
+4. I replace the hosting deployment project in `.firebaserc` separately before deploying with `firebase deploy --only hosting`.
+5. Release links are optional build inputs: `HI_VIDEO_URL=https://… HI_HOSTED_URL=https://… pnpm build`. The build substitutes concrete HTTP(S) links and removes missing, invalid or placeholder anchors from the footer. Source placeholders stay available for later configuration.
 
-I built Hybrid Island solo during the November 2026 hackathon window. I use Firebase (AI Logic, App Check, and Remote Config), esbuild, TypeScript, Vitest, happy-dom, and Chrome API typings.
+Hosted URL placeholder: `https://hybrid-island-REPLACE.web.app`. Video placeholder: `VIDEO_URL_PLACEHOLDER`. [Source repository](https://github.com/1momoh/hybrid-island).
 
-## License
+## Implementation and evidence
 
-Apache-2.0. See [LICENSE](LICENSE).
+| Claim | Code | Test |
+|---|---|---|
+| Locked requests have no cloud inference path; iframe source hostname also participates | [policy](src/core/policy.ts), [adapter](src/ai/hybrid.ts) | [policy matrix and subframe test](tests/policy.test.ts), [locked and delayed-config regressions](tests/hybrid.test.ts) |
+| Creating/opening an engine does not initialize Firebase or fetch config; locked runs skip App Check/Remote Config | [lazy initialization](src/ai/hybrid.ts) | [lazy initialization test](tests/hybrid.test.ts), [configured browser SDK test](tests/browser-sdk.test.ts) |
+| Cloud-first calls reach SDK fallback without App Check pre-fetch | [adapter](src/ai/hybrid.ts) | [offline App Check regression](tests/hybrid.test.ts) |
+| Text availability does not require image support | [Nano options](src/core/nano.ts) | [text capability test](tests/core.test.ts), [text-only browser SDK](tests/browser-sdk.test.ts) |
+| Long locked summaries use bounded local sections; Stop prevents further chunks/results | [adapter](src/ai/hybrid.ts) | [map-reduce and cancellation tests](tests/hybrid.test.ts) |
+| Only validated, nonempty answers enter the ledger; actual source controls counts | [adapter](src/ai/hybrid.ts), [ledger](src/core/ledger.ts) | [empty/structured/source tests](tests/hybrid.test.ts), [ledger tests](tests/core.test.ts) |
+| Native sessions are released; private adapter guard is version-pinned | [adapter](src/ai/hybrid.ts), [package](package.json) | [session release](tests/hybrid.test.ts), [real SDK](tests/browser-sdk.test.ts), verify pin check |
+| Check facts uses `ONLY_IN_CLOUD`, `tools: [{ googleSearch: {} }]`, and only selection text | [prompt scope](src/core/prompts.ts), [adapter](src/ai/hybrid.ts) | [grounding and selection-length ledger test](tests/hybrid.test.ts), [selection scope](tests/ui.test.ts) |
+| Grounding sources are links; supplied search HTML/CSS is sandboxed without scripts or external resources | [renderer](src/extension/render.ts) | [attribution sandbox test](tests/ui.test.ts) |
+| Pill and panel share one morphing shell, height uses private port, Esc collapses to live activity | [content](src/extension/content.ts) | [shell messaging test](tests/ui.test.ts) |
+| Existing tabs get content injection on explicit action; registration nonce is single-use | [worker](src/extension/background.ts) | [worker tests](tests/background.test.ts) |
+| Hidden text/controls are excluded; form containers remain readable; answers safely render basic formatting | [capture](src/extension/capture.ts), [renderer](src/extension/render.ts) | [DOM tests](tests/ui.test.ts) |
+| Transient activation guard resets image activity; navigation clears stale state; Copy applies to text results | [island](src/extension/island.ts) | [island interaction tests](tests/island.test.ts) |
+| Placeholder release anchors never ship | [build](scripts/build.mjs) | [release-link tests](tests/build.test.mjs), verify release-links check |
+
+I use Firebase AI Logic for all inference, including streamed text, typed JPEG/PNG parts, and three reply drafts constrained by Firebase schema in cloud and JSON Schema on Nano. The installed `@firebase/ai` 3.1.0 declarations define `GoogleSearchTool.googleSearch` as the empty `GoogleSearch` interface and expose `GroundingMetadata.searchEntryPoint.renderedContent`. The landing hero is illustrative. Automated model responses and Chrome APIs are deterministic fixtures; the browser integration uses the real bundled Firebase SDK.
+
+## Privacy and honest limits
+
+- The content script captures at most 240,000 readable page characters and 80,000 selection characters. Selection actions send only that scope; image actions omit page text. Check facts accepts one sentence up to 2,000 characters and adds task instructions to the selection but never page text, title or question.
+- The channel checks parent window, origin and a registered nonce before transferring context over a private MessagePort. Cached Remote Config is local policy metadata. No Firebase network calls occur before an action. On a known locked site, even running a local action avoids Remote Config and App Check network calls.
+- The ledger stores metadata for the last 50 successful validated answers, never source or answer text. Ordinary cloud counts include prompt instructions plus image base64; map-reduce counts cleaned source once. Check facts counts selected source characters only. These are input accounting conventions, **not a network byte meter**. Failed cloud attempts before an on-device fallback are not counted as sent. Stop cancels the HTTP request where supported and destroys retained Nano sessions; it cannot undo cloud processing already started or its billing.
+- Images can require re-fetching the existing image URL. The worker uses no credentials; a page retry may use same-origin credentials. CORS/security failures explain how to open the image directly. I add no broad image host permissions.
+- Chrome restricts PDF viewers, browser pages and non-HTML documents. The action badge explains unsupported injection. COEP may block the embedded extension frame; after timeout the pill explains the policy block and its next click opens Nano setup at the top-level extension origin. A restrictive host Permissions-Policy may disable Nano inside the iframe even when setup works. I surface that limitation; locked actions still refuse cloud. A normal HTML page is the supported demo path.
+- Nano requires supported desktop Chrome and hardware. The text Prompt API suffices for text actions; image descriptions additionally need image input support. Onboarding checks/downloads text Nano and releases its warm-up session. Initial downloads can require a direct panel click with transient user activation.
+- Token estimates use four characters per token, a 5,000-token input budget, and roughly 3,500-token summary chunks. Actual model limits vary. Oversized locked actions other than summarize ask for a shorter selection.
+- Domain patterns are heuristics. I can add locks or explicitly unlock a site in Options. Cached sensitive subframe identity remains attached to context-menu input. SPA URL changes clear stale answers/images; same-URL content changes are captured again when running an action.
+- `firebase` is pinned to 13.4.0 because the fail-closed guard and session cleanup inspect the preview SDK's private Chrome adapter. Any upgrade must pass the real browser SDK tests. Cloud and real Nano hardware smoke tests require my configured project/model; offline checks cannot establish service availability or the current grounding terms. A fact check without usable grounding source links is rejected before recording. The SDK-provided Google Search attribution is displayed as supplied, with no remote scripts.
+
+## Disclosures and license
+
+I built Hybrid Island solo during the November 2026 hackathon window. I use Firebase (AI Logic, App Check and Remote Config), esbuild, TypeScript, Vitest, happy-dom and Chrome typings. Apache-2.0; see [LICENSE](LICENSE).

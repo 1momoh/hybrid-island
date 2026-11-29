@@ -121,6 +121,12 @@ describe('Nano detection', () => {
     vi.stubGlobal('LanguageModel', { availability: vi.fn().mockRejectedValue(new Error('disabled')) });
     expect(await checkNanoAvailability()).toBe('unavailable');
   });
+  it('checks text availability without requiring image capability', async () => {
+    const availability = vi.fn().mockResolvedValue('available');
+    vi.stubGlobal('LanguageModel', { availability });
+    expect(await checkNanoAvailability()).toBe('available');
+    expect(availability.mock.calls[0][0].expectedInputs).toEqual([{ type: 'text', languages: ['en'] }]);
+  });
   it('passes image capability through to availability', async () => {
     const availability = vi.fn().mockResolvedValue('downloadable');
     vi.stubGlobal('LanguageModel', { availability });

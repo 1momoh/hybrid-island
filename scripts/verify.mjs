@@ -26,8 +26,8 @@ for (const [name, args] of [
 ]) {
   await check(name, () => {
     const [command, ...rest] = args;
-    const executable = command === 'node' ? process.execPath : `./node_modules/.bin/${command}`;
-    return spawnSync(executable, rest, { stdio: 'inherit' }).status === 0;
+    const executable = command === 'node' ? process.execPath : `./node_modules/.bin/${command}${process.platform === 'win32' ? '.cmd' : ''}`;
+    return spawnSync(executable, rest, { stdio: 'inherit', shell: process.platform === 'win32' }).status === 0;
   });
 }
 
@@ -42,13 +42,13 @@ await check('MV3 manifest and extension CSP', async () => {
 });
 await check('Bundled Firebase AI Logic and hybrid modes', async () => {
   const bundle = await read(join(extension, 'island.js'));
-  return ['prefer_on_device', 'only_on_device', 'prefer_in_cloud', 'inferenceSource', 'firebasevertexai.googleapis.com']
+  return ['prefer_on_device', 'only_on_device', 'prefer_in_cloud', 'only_in_cloud', 'inferenceSource', 'firebasevertexai.googleapis.com']
     .every(marker => bundle.includes(marker));
 });
 await check('App Check initialized without remote extension scripts', async () => {
   const adapter = await read('src/ai/hybrid.ts');
   const html = await Promise.all(['island', 'onboarding', 'options'].map(name => read(join(extension, name + '.html'))));
-  return /initializeAppCheck\(app/.test(adapter) && /new CustomProvider\(/.test(adapter) &&
+  return /initializeAppCheck\(getApp\(\)/.test(adapter) && /new CustomProvider\(/.test(adapter) &&
     /FIREBASE_APPCHECK_DEBUG_TOKEN/.test(adapter) &&
     html.every(page => [...page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
       .every(match => /src="[a-z-]+\.js"/.test(match[0]) && !match[1].trim()));
@@ -90,6 +90,12 @@ await check('Hosting files and install ZIP', async () => {
     archive.readUInt32LE(archive.length - 22) === 0x06054b50 &&
     ['manifest.json', 'island.html', 'icons/128.png'].every(file => archive.includes(file));
 });
+
+await check('Release links contain no placeholder anchors', async () => {
+  const page = await read('site-dist/index.html');
+  return !/href=["'][^"']*(?:PLACEHOLDER|REPLACE)/i.test(page);
+});
+await check('Pinned Firebase privacy guard', async () => (await json('package.json')).dependencies.firebase === '13.4.0');
 
 console.log(`Verify: ${passed}/${total} checks passed`);
 if (passed !== total) process.exitCode = 1;

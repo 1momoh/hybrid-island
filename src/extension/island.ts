@@ -4,9 +4,10 @@ import type { Capture, PillState } from '../core/channel';
 import { ledgerTotals } from '../core/ledger';
 import { checkNanoAvailability } from '../core/nano';
 import { isSiteLocked } from '../core/policy';
-import { ACTIONS, ACTION_LABELS, TONES } from '../core/prompts';
+import { ACTIONS, ACTION_LABELS, TONES, actionText } from '../core/prompts';
 import type { Action, ImageInput, PageContext, Tone } from '../core/prompts';
 import { extensionLedger, readSettings } from './settings';
+import { renderText, renderGrounding } from './render';
 import { byId, copyText, formatLatency } from './ui';
 
 const panel = byId('island-panel');
@@ -30,13 +31,15 @@ let port: MessagePort | undefined;
 let busy = false;
 let locked = false;
 let answer = '';
+let controller: AbortController | undefined;
+let activityTimer = 0;
 let captureId = 0;
 let resolveCapture: ((data: Capture) => void) | undefined;
 let queuedAction: Capture | undefined;
 let settings: Awaited<ReturnType<typeof readSettings>>;
 
 function renderControls() {
-  const selectionNeeded = action === 'explain' || action === 'rewrite' || action === 'replies';
+  const selectionNeeded = action === 'explain' || action === 'rewrite' || action === 'replies' || action === 'factcheck';
   for (const button of actionGrid.querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(button.dataset.action === action));
     button.disabled = busy;
@@ -48,6 +51,7 @@ function renderControls() {
   toneGroup.hidden = action !== 'rewrite';
   question.hidden = byId('question-label').hidden = action !== 'ask';
   question.disabled = busy;
+  byId('stop').hidden = !busy;
   lock.disabled = !context || busy;
   lock.setAttribute('aria-pressed', String(locked));
   lock.textContent = locked ? '🔒︎ Locked' : 'Lock site';
@@ -73,7 +77,7 @@ function addChoice(parent: HTMLElement, text: string, onClick: () => void) {
 }
 
 for (const item of ACTIONS) {
-  const shorthand: Record<Action, string> = { summarize: 'Summarize', explain: 'Explain', rewrite: 'Rewrite', replies: 'Quick replies', ask: 'Ask page', image: 'Image' };
+  const shorthand: Record<Action, string> = { summarize: 'Summarize', explain: 'Explain', rewrite: 'Rewrite', replies: 'Quick replies', ask: 'Ask page', image: 'Image', factcheck: 'Check facts' };
   addChoice(actionGrid, shorthand[item], () => {
     action = item;
     errorBox.hidden = true;
@@ -88,15 +92,15 @@ function pill(state: PillState, text: string) {
 }
 function refreshPolicy() {
   if (!context) return;
-  locked = isSiteLocked({ ...settings, hostname: context.hostname, sensitivePatterns: engine.sensitivePatterns });
+  locked = isSiteLocked({ ...settings, hostname: context.hostname, sourceHostname: context.sourceHostname, sensitivePatterns: engine.sensitivePatterns });
   port?.postMessage({ type: 'lock', locked });
   renderControls();
 }
 function setError(message: string) {
   errorBox.textContent = message;
   errorBox.hidden = false;
-  pill(locked && message.includes('nothing was sent') ? 'locked' : 'error',
-    locked && message.includes('nothing was sent') ? 'Locked · Nano unavailable' : 'Hybrid Island · error');
+  const refused = locked && /nothing was sent|didn't send anything/.test(message);
+  pill(refused ? 'locked' : 'error', refused ? 'Locked · request refused' : 'Hybrid Island · error');
 }
 
 async function refreshLedger() {
@@ -122,6 +126,7 @@ async function run(selectedAction: Action, explicitContext?: PageContext) {
   if (!context || busy) return;
   const selectedImage = selectedAction === 'image' ? image : undefined;
   busy = true;
+  controller = new AbortController();
   errorBox.hidden = true;
   copyButton.hidden = true;
   result.hidden = true;
@@ -135,16 +140,22 @@ async function run(selectedAction: Action, explicitContext?: PageContext) {
     if (!source) throw new Error('Could not read the current page. Close the island and try again.');
     settings = await readSettings();
     refreshPolicy();
-    const selectionNeeded = ['explain', 'rewrite', 'replies'].includes(selectedAction);
     const response = await engine.run({
-      ...settings, hostname: source.hostname, action: selectedAction,
-      text: selectionNeeded ? source.selection : selectedAction === 'image' ? '' : source.text,
+      ...settings, hostname: source.hostname, sourceHostname: source.sourceHostname, action: selectedAction, signal: controller.signal,
+      text: actionText(selectedAction, source),
       image: selectedImage, question: question.value, tone,
     }, {
       onRoute: route => {
         locked = route.locked;
         working.textContent = route.reason;
-        pill('thinking', route.locked ? 'Working · device only' : 'Working…');
+        const cloud = route.mode === 'only_in_cloud' || route.mode === 'prefer_in_cloud';
+        const started = performance.now();
+        window.clearInterval(activityTimer);
+        const activity = () => pill('thinking', cloud ? `Cloud · ${((performance.now() - started) / 1000).toFixed(1)}s` : 'Nano thinking…');
+        activity();
+        activityTimer = window.setInterval(activity, 200);
+        reason.textContent = route.reason;
+        reason.hidden = false;
       },
       onDownload: progress => {
         working.textContent = `Downloading Gemini Nano ${Math.round(progress * 100)}%`;
@@ -152,7 +163,7 @@ async function run(selectedAction: Action, explicitContext?: PageContext) {
       },
       onText: text => {
         result.hidden = false;
-        byId('engine').dataset.engine = 'locked';
+        byId('engine').dataset.engine = 'working';
         byId('engine-label').textContent = 'Writing…';
         output.textContent = text;
       },
@@ -194,15 +205,21 @@ async function run(selectedAction: Action, explicitContext?: PageContext) {
         output.append(card);
       }
     } else {
-      output.textContent = answer;
-      copyButton.hidden = selectedAction !== 'rewrite';
+      renderText(output, answer);
+      renderGrounding(output, response.grounding);
+      copyButton.hidden = false;
     }
-    pill(state, local ? `On-device · ${latency}` : `Cloud · ${entry.reason.startsWith('long page') ? 'long page' : 'fallback'} · ${latency}`);
+    window.clearInterval(activityTimer);
+    pill(state, `${local ? 'On-device' : 'Cloud'} · ${latency} · ${count} chars sent`);
     void refreshLedger().catch(() => undefined);
   } catch (error) {
+    window.clearInterval(activityTimer);
     result.hidden = true;
     setError(friendlyError(error));
   } finally {
+    window.clearInterval(activityTimer);
+    controller = undefined;
+    if (selectedAction === 'image') image = undefined;
     busy = false;
     working.textContent = '';
     renderControls();
@@ -234,9 +251,18 @@ lock.addEventListener('click', async event => {
     pill(locked ? 'locked' : 'idle', locked ? 'Locked · device only' : 'Hybrid Island');
   } catch (error) { setError(friendlyError(error)); }
 });
+byId('stop').addEventListener('click', () => { queuedAction = undefined; controller?.abort(); });
+byId('hide-site').addEventListener('click', () => port?.postMessage({ type: 'hide-site' }));
 byId('close').addEventListener('click', () => port?.postMessage({ type: 'close' }));
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') port?.postMessage({ type: 'close' });
+  if (event.key === 'Tab') {
+    const items = [...document.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),iframe')]
+      .filter(item => !item.closest('[hidden]') && !item.hidden);
+    const first = items[0], last = items.at(-1);
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+  }
 });
 byId('ledger').addEventListener('click', () => { void chrome.runtime.openOptionsPage(); });
 byId('nano-setup').addEventListener('click', () => { void chrome.tabs.create({ url: chrome.runtime.getURL('onboarding.html') }); });
@@ -252,12 +278,13 @@ async function handleMenuAction(data: Capture) {
   }
   const requested = data.automatic;
   if (!requested) return;
-  image = data.image ?? image;
+  image = data.image;
   action = requested;
   renderControls();
   const status = await checkNanoAvailability(requested === 'image');
-  if ((locked || engine.setupNotice) && (status === 'downloadable' || status === 'downloading') && !navigator.userActivation.hasBeenActive) {
+  if ((locked || engine.setupNotice) && (status === 'downloadable' || status === 'downloading') && !navigator.userActivation.isActive) {
     working.textContent = 'Click the action below to start Nano.';
+    pill(locked ? 'locked' : 'idle', 'Click to start Nano');
   } else await run(requested, data.context);
 }
 
@@ -273,19 +300,34 @@ async function connect() {
     window.removeEventListener('message', connectPort);
     port = event.ports[0];
     port.onmessage = async ({ data }: MessageEvent<unknown>) => {
+      if (data && typeof data === 'object' && 'type' in data && data.type === 'focus') {
+        byId('close').focus();
+        return;
+      }
       if (!isCapture(data, session.origin)) return;
       const first = !context;
+      if (context && context.url !== data.context.url) {
+        queuedAction = undefined;
+        controller?.abort();
+        image = undefined;
+        answer = '';
+        result.hidden = true;
+        errorBox.hidden = true;
+        question.value = '';
+      }
+      if (!data.loadingImage && !data.captureId) image = data.image;
       context = data.context;
       byId('host').textContent = context.hostname;
       byId('host').title = context.title;
       refreshPolicy();
-      if (first) pill(locked ? 'locked' : 'idle', locked ? 'Locked · device only' : 'Hybrid Island');
+      if (first && !data.loadingImage && !data.automatic) pill(locked ? 'locked' : 'idle', locked ? 'Locked · device only' : 'Hybrid Island');
       if (data.captureId) resolveCapture?.(data);
       if (data.automatic || data.error) {
         if (busy) queuedAction = data;
         else await handleMenuAction(data);
       }
     };
+    byId('close').focus();
     new ResizeObserver(() => port?.postMessage({ type: 'resize', height: Math.ceil(panel.getBoundingClientRect().height) + 2 })).observe(panel);
   };
   window.addEventListener('message', connectPort);
@@ -297,8 +339,13 @@ void (async () => {
   settings = saved;
   action = settings.defaultAction;
   engine = createHybridEngine({ kind: 'extension', debugToken: typeof local.appCheckDebugToken === 'string' ? local.appCheckDebugToken : undefined });
-  byId('setup').textContent = engine.setupNotice;
-  byId('setup').hidden = !engine.setupNotice;
+  await engine.ready;
+  const policy = (document as Document & { featurePolicy?: { allowsFeature(name: string): boolean } }).featurePolicy;
+  if (policy && !policy.allowsFeature('language-model')) {
+    byId('setup').textContent = 'This page blocks embedded Nano. Open Nano setup to check the model in the extension, then try a regular HTML page. Locked actions still refuse cloud.';
+    byId('setup').hidden = false;
+  } else byId('setup').textContent = engine.setupNotice;
+  byId('setup').hidden = !byId('setup').textContent;
   renderControls();
   void refreshLedger().catch(() => undefined);
   await connect();

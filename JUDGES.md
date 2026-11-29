@@ -1,31 +1,39 @@
 # Judges’ guide
 
+I use the same Firebase AI Logic adapter in the extension and playground. The Firebase project values and demo URLs are deliberately placeholders; local tests and builds work without them. Real cloud inference needs the public config and App Check described in [README](README.md).
+
 ## Five-minute path
 
-1. Open the hosted landing page and run **Summarize** in the playground. I show the actual engine, latency, and character count next to the answer.
-2. Alternatively, extract the ZIP or use `dist/extension`. Open `chrome://extensions`, enable Developer mode, and choose **Load unpacked**.
-3. Open an article, press **Alt+I**, and run **Summarize page**. Confirm that the badge appears in the answer and pill.
-4. Open `mail.google.com` or lock the article site. Run the action again. With Nano ready, see **0 characters sent**. With Nano unavailable, see the locked refusal.
-5. Open **Options → Privacy Ledger**, compare the entries, and export JSON.
+1. Run `pnpm verify` with the installed dependencies. Load `dist/extension` unpacked or extract the ZIP in `site-dist`.
+2. On an existing HTML article tab, click the extension action or **Alt+I**. I inject the content script if the tab predates installation. Summarize, collapse with **Esc**, and watch live activity turn into a short completion capsule. Reopen the same morphing shell to inspect the engine and reason.
+3. Try the playground's **Long article** preset on a configured build. Lock it and repeat for local sections. **Stop** cancels further work; Copy is available on text results and each reply draft.
+4. Select a sentence on an unlocked page and choose **Check facts**. I show a short verdict, grounding sources and the supplied Google Search attribution in a sandbox without scripts. Lock the site and repeat for the exact cloud refusal.
+5. Compare successful results in **Options → Privacy Ledger** and export JSON. Failed/refused/invalid results do not enter the ledger.
 
-## Verify
+## Why some work stays on the device and some goes to the cloud
 
-```sh
-pnpm install --frozen-lockfile
-pnpm verify
-```
-
-Expect one PASS line per check and a final line in the form `Verify: N/N checks passed`. The two counts must match and the process must exit zero.
-
-## Claims
-
-| Claim | How I check it | Evidence |
+| Action | Default engine | Why |
 |---|---|---|
-| Locked requests stay on-device or refuse | Lock a site and repeat with Nano enabled and disabled | [Policy tests](tests/policy.test.ts), [fail-closed adapter tests](tests/hybrid.test.ts) |
-| Long locked summaries split into local sections | Run a long locked summary and watch the section progress | [Map-reduce adapter test](tests/hybrid.test.ts) |
-| The recorded engine comes from Firebase | Compare the final badge with the ledger export | [Final streamed source test](tests/hybrid.test.ts) |
-| Quick replies use both engine schemas | Select a message, run **Quick replies**, and count the draft cards | [Schema test](tests/hybrid.test.ts) |
-| Page message spoofing is rejected | Send a connection with a guessed nonce | [Channel tests](tests/core.test.ts) |
+| Short summarize, explain, rewrite, replies, ask, image | Nano preferred | private · instant · works offline after download; only images require image capability |
+| Long unlocked input (>5,000 estimated tokens) | Cloud preferred | long page; locked summaries split locally |
+| Check facts (selection only) | Cloud only | fresh facts need Google Search; locked sites refuse |
+| Allowed locked action | Nano only | no cloud inference path |
+
+“Instant” is the route's intent, not a timing promise. I map these rules to [policy tests](tests/policy.test.ts) and [adapter tests](tests/hybrid.test.ts). Selection scoping and safe attribution have [DOM tests](tests/ui.test.ts).
+
+## Evidence and limits
+
+| Check | Evidence |
+|---|---|
+| Locked runs stay local or refuse; subframe and Remote Config policy is applied before dispatch | [Adapter regressions](tests/hybrid.test.ts) |
+| Configured build is network-silent before actions and during locked text inference | [Real browser SDK with text-only Prompt API fixture](tests/browser-sdk.test.ts) |
+| Empty/malformed/cancelled answers never become successful ledger entries | [Validation and cancellation tests](tests/hybrid.test.ts) |
+| Existing tabs, restricted documents and single-use registration | [Worker tests](tests/background.test.ts) |
+| One morphing shell, private resize, Esc, live capsule | [Shell test](tests/ui.test.ts) |
+| Image activation recovery, navigation reset and Copy | [Island tests](tests/island.test.ts) |
+| Release placeholders are removed, Firebase is pinned, Windows ZIP paths are normalized | [Verification](scripts/verify.mjs), [build](scripts/build.mjs) |
+
+The landing hero is illustrative. I use deterministic model/Chrome fixtures in automated tests; the browser SDK integration bundles the actual installed Firebase SDK. I still need a real Chrome hardware smoke test and configured cloud smoke test before recording. COEP and Permissions-Policy can block an embedded island or Nano; I show the reason and offer top-level Nano setup, without weakening locked-site routing. The ledger counts successful result inputs under documented conventions, not all network bytes or failed cloud attempts.
 
 ## Machine-readable setup
 
@@ -33,12 +41,8 @@ Expect one PASS line per check and a final line in the form `Verify: N/N checks 
 project: Hybrid Island
 runtime:
   node: "24.x"
-  pnpm: "12.16.1"
   chrome_desktop_minimum: 139
-dependencies:
-  install: "pnpm install --frozen-lockfile"
-  network_required: true
-offline_after_install:
+offline_checks_with_installed_dependencies:
   - "pnpm typecheck"
   - "pnpm test"
   - "pnpm build"
@@ -48,21 +52,17 @@ outputs:
   extension_zip: "site-dist/hybrid-island-extension.zip"
   hosting_directory: "site-dist"
 configuration:
-  required_environment_variables: []
   public_web_config_file: "src/config/firebase.config.ts"
-  extension_app_check_token: "extension Options, local storage only"
-  web_app_check_key: "recaptchaSiteKey in src/config/firebase.config.ts"
-  optional_remote_config:
-    cloud_model: "gemini-2.5-flash-lite"
-    sensitive_domains: "[]"
+  extension_app_check_token: "Options, local storage only"
+  web_app_check_key: "recaptchaSiteKey in the same config file"
+  release_link_environment: [HI_VIDEO_URL, HI_HOSTED_URL]
+  optional_remote_config: [cloud_model, sensitive_domains]
   hosting_project_file: ".firebaserc"
-  deploy: "firebase deploy --only hosting"
 success:
   verify_exit_code: 0
   verify_final_line_pattern: '^Verify: ([0-9]+)/\1 checks passed$'
   locked_nano_available: "actualSource=on_device; charsSentToCloud=0"
-  locked_nano_unavailable: "refusal; no model call"
-  cloud_sample: "actualSource=in_cloud when an eligible configured request falls back"
+  locked_nano_unavailable: "refusal; no inference call"
+  factcheck_locked: "refusal; no model or Firebase initialization"
+  factcheck_unlocked_configured: "ONLY_IN_CLOUD; Google Search; selection character count"
 ```
-
-I can run verification with the placeholders. A browser smoke test of cloud inference requires a configured Firebase project and valid App Check setup. A browser smoke test of Nano requires Chrome’s available model.

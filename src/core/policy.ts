@@ -13,6 +13,7 @@ export const DEFAULT_SENSITIVE_DOMAINS = [
 
 export interface SitePolicy {
   hostname: string;
+  sourceHostname?: string;
   userLocks?: readonly string[];
   userUnlocks?: readonly string[];
   sensitivePatterns?: readonly string[];
@@ -39,7 +40,8 @@ export function matchesDomain(hostname: string, pattern: string): boolean {
   return matches(normalized) || (normalized.startsWith('*.') && matchesDomain(host, normalized.slice(2)));
 }
 
-export function isSiteLocked({ hostname, userLocks = [], userUnlocks = [], sensitivePatterns = [] }: SitePolicy): boolean {
+export function isSiteLocked({ hostname, sourceHostname, userLocks = [], userUnlocks = [], sensitivePatterns = [] }: SitePolicy): boolean {
+  if (sourceHostname && sourceHostname !== hostname && isSiteLocked({ hostname: sourceHostname, userLocks, userUnlocks, sensitivePatterns })) return true;
   const exact = (pattern: string) => pattern.trim().toLowerCase().replace(/\.$/, '') === hostname.toLowerCase().replace(/\.$/, '');
   if (userLocks.some(exact)) return true;
   if (userUnlocks.some(exact)) return false;
@@ -62,6 +64,11 @@ export const LOCKED_REFUSAL = "Locked to this device and Gemini Nano isn't avail
 export function decideRoute(input: SitePolicy & { action: Action; estTokens: number; nanoAvailability: NanoAvailability }): Route {
   const locked = isSiteLocked(input);
   const long = input.estTokens > ON_DEVICE_BUDGET;
+  if (input.action === 'factcheck') return {
+    mode: 'only_in_cloud' as InferenceMode, locked, strategy: 'single',
+    reason: 'fresh facts need Google Search', allowed: !locked,
+    ...(locked ? { refusal: "Locked site: fresh-facts lookup needs the cloud, so I didn't send anything." } : {}),
+  };
   if (locked) {
     const strategy = long && input.action === 'summarize' ? 'map-reduce' : 'single';
     const base = { mode: 'only_on_device', locked, strategy } as const;
@@ -77,7 +84,7 @@ export function decideRoute(input: SitePolicy & { action: Action; estTokens: num
   return {
     mode: long ? 'prefer_in_cloud' : 'prefer_on_device',
     reason: long ? `long page (~${input.estTokens} tokens) → cloud`
-      : input.nanoAvailability === 'available' ? 'device preferred' : 'device preferred · Nano not ready',
+      : input.nanoAvailability === 'available' ? 'private · instant · works offline' : 'device preferred · Nano not ready',
     locked, strategy: 'single', allowed: true,
   };
 }

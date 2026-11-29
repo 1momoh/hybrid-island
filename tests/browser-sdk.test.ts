@@ -24,7 +24,7 @@ beforeAll(async () => {
   Object.assign(browser, {
     fetch: network, TransformStream, ReadableStream, TextDecoderStream,
     LanguageModel: {
-      availability: vi.fn().mockResolvedValue('available'),
+      availability: vi.fn(async (options: { expectedInputs: { type: string }[] }) => options.expectedInputs.some(input => input.type === 'image') ? 'unavailable' : 'available'),
       create: vi.fn().mockResolvedValue({ prompt, promptStreaming, destroy: vi.fn() }),
     },
   });
@@ -50,7 +50,7 @@ describe('real browser Firebase SDK with a stubbed Chrome Prompt API', () => {
     const result = await engine.run({ hostname: 'example.org', action: 'rewrite', text: 'Sample.' });
     expect(result.entry).toMatchObject({
       plannedMode: 'only_on_device', actualSource: 'on_device',
-      reason: 'cloud setup required · device only',
+      reason: 'cloud setup required · device only · private · instant · works offline',
     });
     expect(network).not.toHaveBeenCalled();
   });
@@ -62,4 +62,36 @@ describe('real browser Firebase SDK with a stubbed Chrome Prompt API', () => {
     });
     expect(network).not.toHaveBeenCalled();
   });
+});
+
+
+it('configured builds stay network-silent before actions and on locked device-only runs', async () => {
+  const { outputFiles } = await build({
+    entryPoints: ['src/ai/hybrid.ts'], bundle: true, write: false,
+    platform: 'browser', format: 'iife', globalName: 'ConfiguredHybrid',
+    plugins: [{ name: 'public-config-fixture', setup(builder) {
+      builder.onLoad({ filter: /firebase\.config\.ts$/ }, () => ({ contents: `
+        export const firebaseConfig = { apiKey: 'fixture-public-key', projectId: 'fixture-project', appId: 'fixture-app' };
+        export const recaptchaSiteKeyPlaceholder = 'placeholder';
+        export const recaptchaSiteKey = recaptchaSiteKeyPlaceholder;
+        export const isFirebaseConfigured = () => true;
+      `, loader: 'ts' }));
+    } }],
+  });
+  const configuredWindow = new Window({ url: 'https://mail.google.com', settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true } });
+  const fetch = vi.fn(() => { throw new Error('Unexpected network'); });
+  const destroy = vi.fn();
+  Object.assign(configuredWindow, { fetch, TransformStream, ReadableStream, TextDecoderStream,
+    LanguageModel: { availability: vi.fn(async (options: { expectedInputs: { type: string }[] }) => options.expectedInputs.some(input => input.type === 'image') ? 'unavailable' : 'available'), create: vi.fn().mockResolvedValue({ prompt, promptStreaming, destroy }) },
+  });
+  try {
+    const api = configuredWindow.eval(outputFiles[0].text + '\nConfiguredHybrid') as { createHybridEngine: typeof createHybridEngine };
+    const instance = api.createHybridEngine({ kind: 'extension', debugToken: ['fixture', 'debug'].join('-') });
+    await instance.ready;
+    expect(fetch).not.toHaveBeenCalled();
+    const result = await instance.run({ hostname: 'mail.google.com', action: 'summarize', text: 'Private source.' });
+    expect(result.entry).toMatchObject({ actualSource: 'on_device', charsSentToCloud: 0 });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(destroy).toHaveBeenCalled();
+  } finally { await configuredWindow.happyDOM.close(); }
 });
