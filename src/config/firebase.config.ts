@@ -10,7 +10,7 @@ export const firebaseConfig = {
 } satisfies FirebaseOptions;
 
 export const recaptchaSiteKeyPlaceholder = 'RECAPTCHA_SITE_KEY_REPLACE';
-export const recaptchaSiteKey: string = recaptchaSiteKeyPlaceholder;
+export const recaptchaSiteKey: string = '6LdzCjkuAAAAAO5arJb9fxA5pFnyP92m46ylXYAO';
 
 export function isFirebaseConfigured(config: FirebaseOptions = firebaseConfig): boolean {
   return [config.apiKey, config.projectId, config.appId].every(value => !!value && value !== 'REPLACE_ME');
