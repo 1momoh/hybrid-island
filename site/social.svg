@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <path fill="#EAEEF2" d="M0 0h1200v630H0z"/>
+  <rect x="90" y="86" width="270" height="98" rx="49" fill="#000"/>
+  <circle cx="143" cy="135" r="12" fill="#FFB000"/>
+  <text x="90" y="345" font-family="system-ui, sans-serif" font-weight="700" font-size="100" fill="#18212D">Hybrid Island</text>
+  <text x="96" y="444" font-family="serif" font-size="52" fill="#18212D">Your private pages stay on this laptop.</text>
+</svg>

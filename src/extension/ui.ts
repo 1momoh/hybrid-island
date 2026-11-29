@@ -17,3 +17,14 @@ export async function copyText(button: HTMLButtonElement, text: string) {
   }
   window.setTimeout(() => { button.textContent = 'Copy'; }, 1800);
 }
+
+export function routeDetail(reason: string) {
+  return reason.replaceAll(' · ', '. ').replace(' → cloud', ' uses the cloud first');
+}
+
+export function routeLabel(local: boolean, reason: string) {
+  if (local) return 'Gemini Nano, on this laptop';
+  if (reason.startsWith('long page')) return 'Gemini in the cloud, page too long';
+  if (reason === 'fresh facts need Google Search') return 'Fresh facts need Google Search. Only this sentence was sent.';
+  return 'Gemini in the cloud';
+}

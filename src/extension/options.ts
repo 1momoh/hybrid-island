@@ -2,7 +2,7 @@ import { ledgerTotals } from '../core/ledger';
 import type { LedgerEntry } from '../core/ledger';
 import { ACTIONS, ACTION_LABELS } from '../core/prompts';
 import { domainList, extensionLedger, readSettings } from './settings';
-import { byId, formatLatency } from './ui';
+import { byId, formatLatency, routeLabel, routeDetail } from './ui';
 
 const form = byId<HTMLFormElement>('preferences');
 const locks = byId<HTMLTextAreaElement>('locks');
@@ -16,6 +16,13 @@ const ledgerStatus = byId('ledger-status');
 let history: LedgerEntry[] = [];
 
 for (const item of ACTIONS) action.add(new Option(ACTION_LABELS[item], item));
+
+function dataSpan(text: string) {
+  const span = document.createElement('span');
+  span.className = 'data';
+  span.textContent = text;
+  return span;
+}
 
 async function renderLedger() {
   history = await extensionLedger.read();
@@ -36,12 +43,17 @@ async function renderLedger() {
   entries.replaceChildren();
   for (const entry of history) {
     const row = document.createElement('tr');
-    const fields = [
-      new Date(entry.ts).toLocaleString(), `${entry.host} · ${ACTION_LABELS[entry.action]}`,
-      `${entry.actualSource === 'on_device' ? 'On-device' : 'Cloud'} · ${formatLatency(entry.latencyMs)}`,
-      entry.charsSentToCloud.toLocaleString(), `${entry.plannedMode} · ${entry.reason}`,
-    ];
-    for (const text of fields) row.insertCell().textContent = text;
+    const local = entry.actualSource === 'on_device';
+    row.insertCell().append(dataSpan(new Date(entry.ts).toLocaleString()));
+    row.insertCell().append(dataSpan(entry.host), document.createElement('br'), ACTION_LABELS[entry.action]);
+    const route = row.insertCell();
+    route.dataset.engine = local ? 'on-device' : 'cloud';
+    const dot = document.createElement('span');
+    dot.className = 'status-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    route.append(dot, ' ', routeLabel(local, entry.reason), document.createElement('br'), dataSpan(formatLatency(entry.latencyMs)));
+    row.insertCell().append(dataSpan(entry.charsSentToCloud.toLocaleString()));
+    row.insertCell().append(entry.plannedMode, document.createElement('br'), routeDetail(entry.reason));
     entries.append(row);
   }
   if (!history.length) {

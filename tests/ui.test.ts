@@ -79,10 +79,12 @@ describe('morphing shell with browser messaging', () => {
       port.onmessage!({ data: { type: 'state', state: 'thinking', text: 'Nano thinking…', locked: false } });
       browser.document.dispatchEvent(new browser.KeyboardEvent('keydown', { key: 'Escape' }));
       expect(dock.dataset.open).toBe('false');
-      expect(dock.style.height).toBe('36px');
+      expect(frame.inert).toBe(true);
+      expect(dock.style.height).toBe('512px');
+      expect([...shadow!.adoptedStyleSheets[0].cssRules].some(rule => rule.cssText.includes('transition: clip-path'))).toBe(true);
       expect(shadow!.querySelector('.title')?.textContent).toBe('Nano thinking…');
-      port.onmessage!({ data: { type: 'state', state: 'on-device', text: 'On-device · 412 ms · 0 chars sent', locked: false } });
-      expect(parseFloat(dock.style.width)).toBeGreaterThan(156);
+      port.onmessage!({ data: { type: 'state', state: 'on-device', text: 'This laptop  412 ms  0 characters sent', locked: false } });
+      expect(parseFloat((shadow!.host as HTMLElement).style.getPropertyValue('--pill-width'))).toBeGreaterThan(156);
       expect(shadow!.adoptedStyleSheets[0].cssRules.length).toBeGreaterThan(10);
       port.onmessage!({ data: { type: 'hide-site' } });
       await vi.waitFor(() => expect(local.set).toHaveBeenCalledWith({ hiddenIslandSites: ['example.org'] }));

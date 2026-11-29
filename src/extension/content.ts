@@ -15,38 +15,49 @@ function initialize() {
   host.setAttribute('data-hybrid-island', '');
   host.style.setProperty('all', 'initial', 'important');
   for (const [property, value] of Object.entries({
-    position: 'fixed', top: '8px', left: '50%', transform: 'translateX(-50%)',
-    'z-index': '2147483647', 'pointer-events': 'none', width: 'max-content', 'max-width': '100vw',
+    position: 'fixed', top: '8px', width: 'min(440px, calc(100% - 16px))', transform: 'translateX(-50%)',
+    'z-index': '2147483647', 'pointer-events': 'none', '--pill-width': '156px', left: 'var(--island-center, 50%)',
   })) host.style.setProperty(property, value, 'important');
   const shadow = host.attachShadow({ mode: 'closed' });
   const stylesheet = new CSSStyleSheet();
   stylesheet.replaceSync(`
     :host { color-scheme: dark; }
-    .dock { position: relative; pointer-events: auto; width: 156px; height: 36px; max-width: calc(100vw - 16px); border-radius: 22px;
-      overflow: hidden; background: #09090c; border: 1px solid #ffffff24; box-shadow: 0 12px 48px #0005;
-      transition: width .52s cubic-bezier(.22,1.18,.36,1), height .52s cubic-bezier(.22,1.1,.36,1), border-radius .52s cubic-bezier(.22,1.18,.36,1); }
-    .dock[data-open="true"] { width: min(440px, calc(100vw - 16px)); border-radius: 28px; }
-    button { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; height: 36px; padding: 0 12px;
-      border: 0; color: #f5f7f5; background: transparent; cursor: grab; white-space: nowrap;
-      font: 600 11px/1 system-ui, sans-serif; letter-spacing: .01em; }
-    button:focus-visible { outline: 2px solid #a6f4ca; outline-offset: -4px; border-radius: 22px; }
-    .dock[data-open="true"] > button { visibility: hidden; pointer-events: none; }
-    .title { overflow: hidden; text-overflow: ellipsis; }
-    .dot { flex: 0 0 6px; height: 6px; border-radius: 50%; background: var(--signal, #a5a5b1); box-shadow: 0 0 7px var(--signal, transparent); }
-    [data-state="on-device"] { --signal: #79efad; }
-    [data-state="cloud"] { --signal: #88baff; }
-    [data-state="locked"] { --signal: #ffc47c; }
-    [data-state="thinking"] { --signal: #79efad; }
-    [data-state="thinking"][data-engine="cloud"] { --signal: #88baff; }
-  [data-state="thinking"] .dot { animation: pulse 1.1s ease-in-out infinite alternate; }
-    [data-state="error"] { --signal: #ff8d95; }
-    .lock { color: #ffc47c; }
-    iframe { position: absolute; inset: 0; display: block; width: min(440px, calc(100vw - 16px)); height: 100%; border: 0;
-      color-scheme: dark; opacity: 1; background: #09090c; transition: opacity .18s .08s; }
-    iframe[data-open="false"] { opacity: 0; visibility: hidden; pointer-events: none; }
+    .elevation { filter: drop-shadow(0 8px 12px #101b3040); }
+    .dock {
+      --paper: #EEF2F6; --island: #000; --signal: #FFB000; --cloud: #B4C2D4; --error: #FF8D95;
+      --ease: cubic-bezier(0.32, 0.72, 0, 1); --morph: 520ms;
+      position: relative; height: 240px; pointer-events: none; background: var(--island);
+      clip-path: inset(0 max(0px, calc((100% - var(--pill-width)) / 2)) calc(100% - 40px) round 20px);
+      transition: clip-path var(--morph) var(--ease);
+    }
+    .dock[data-open="true"] { clip-path: inset(0 0 0 round 32px); }
+    button {
+      display: flex; justify-content: center; align-items: center; gap: 8px;
+      width: min(var(--pill-width), 100%); height: 40px; margin-inline: auto; padding: 0 12px;
+      border: 0; color: var(--paper); background: transparent; cursor: grab; white-space: nowrap;
+      font: 600 13px/1 -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      pointer-events: auto; transition: opacity 120ms var(--morph);
+    }
+    button:focus-visible { outline: 2px solid var(--paper); outline-offset: -4px; border-radius: 999px; }
+    .dock[data-open="true"] > button { opacity: 0; pointer-events: none; transition-delay: 0ms; }
+    .title { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+    .dot { display: none; flex: 0 0 8px; height: 8px; border-radius: 50%; }
+    [data-state="on-device"] .dot { display: block; background: var(--signal); }
+    [data-state="cloud"] .dot { display: block; border: 1px solid var(--cloud); box-sizing: border-box; }
+    [data-state="thinking"] .dot { display: block; border: 1px solid var(--paper); box-sizing: border-box; animation: pulse 1.1s ease-in-out infinite alternate; }
+    [data-state="error"] .dot { display: block; background: var(--error); }
+    .lock { flex: none; }
+    .lock svg { display: block; }
+    .lock[hidden] { display: none; }
+    iframe {
+      position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0;
+      color-scheme: dark; opacity: 1; background: var(--island); pointer-events: auto;
+      transition: opacity 120ms var(--morph);
+    }
+    iframe[data-open="false"] { opacity: 0; pointer-events: none; transition-delay: 0ms; }
     .hidden { display: none; }
     @keyframes pulse { to { opacity: .3; transform: scale(.75); } }
-    @media (prefers-reduced-motion: reduce) { .dock, iframe { transition: none; } .dot { animation: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .dock, iframe, button { transition: none; } .dot { animation: none !important; } }
   `);
   shadow.adoptedStyleSheets = [stylesheet];
 
@@ -64,13 +75,26 @@ function initialize() {
   label.textContent = 'Hybrid Island';
   const lock = document.createElement('span');
   lock.className = 'lock';
-  lock.textContent = '🔒︎';
-  lock.title = 'Locked to this device';
-  lock.setAttribute('aria-label', 'Locked to this device');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '14');
+  svg.setAttribute('height', '14');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('aria-hidden', 'true');
+  const shape = document.createElementNS(svg.namespaceURI, 'path');
+  shape.setAttribute('d', 'M5 7V5a3 3 0 0 1 6 0v2M3 7h10v7H3z');
+  svg.append(shape);
+  lock.append(svg);
+  lock.title = 'Locked to this laptop';
+  lock.setAttribute('aria-label', 'Locked to this laptop');
   lock.hidden = true;
-  pill.append(dot, label, lock);
+  pill.append(lock, dot, label);
   dock.append(pill);
-  shadow.append(dock);
+  const elevation = document.createElement('div');
+  elevation.className = 'elevation';
+  elevation.append(dock);
+  shadow.append(elevation);
   document.documentElement.append(host);
 
   let frame: HTMLIFrameElement | undefined;
@@ -83,15 +107,19 @@ function initialize() {
   let pending: Capture | undefined;
   let imageJob = '';
   let selectionTimer = 0;
-  let desiredHeight = 360;
+  let desiredHeight = 240;
   let sourceHostname: string | undefined;
   let hiddenHere = false;
   let settledTimer = 0;
   let embeddingBlocked = false;
   function sizeShell() {
     dock.dataset.open = String(open);
-    dock.style.width = open ? 'min(440px, calc(100vw - 16px))' : `${Math.min(380, Math.max(156, label.textContent!.length * 6.2 + 54))}px`;
-    dock.style.height = open ? `${Math.min(desiredHeight, window.innerHeight - 24)}px` : '36px';
+    host.style.setProperty('--pill-width', `${Math.min(384, Math.max(156, label.textContent!.length * 7 + 48))}px`, 'important');
+    dock.style.height = `${Math.max(40, Math.min(desiredHeight, window.innerHeight - 24))}px`;
+    const pillEdge = 'min(50%, calc(var(--pill-width) / 2 + 8px))';
+    host.style.setProperty('left', open
+      ? 'clamp(min(228px, 50%), var(--island-center, 50%), max(calc(100% - 228px), 50%))'
+      : `clamp(${pillEdge}, var(--island-center, 50%), calc(100% - ${pillEdge}))`, 'important');
   }
   function setState(state: PillState, text: string) {
     pill.dataset.state = state;
@@ -100,7 +128,7 @@ function initialize() {
     sizeShell();
     window.clearTimeout(settledTimer);
     if (state === 'on-device' || state === 'cloud') settledTimer = window.setTimeout(() => {
-      label.textContent = lock.hidden ? 'Hybrid Island' : 'Locked · device only';
+      label.textContent = lock.hidden ? 'Hybrid Island' : 'Locked to this laptop';
       sizeShell();
     }, 3200);
   }
@@ -114,7 +142,7 @@ function initialize() {
     visible = settings.showIsland;
     const local = await chrome.storage.local.get(['hiddenIslandSites', 'islandOffset', 'hybridRemotePolicy']);
     hiddenHere = Array.isArray(local.hiddenIslandSites) && local.hiddenIslandSites.includes(location.hostname);
-    if (typeof local.islandOffset === 'number') host.style.setProperty('left', `${Math.min(innerWidth - 90, Math.max(90, innerWidth / 2 + local.islandOffset))}px`, 'important');
+    if (typeof local.islandOffset === 'number') host.style.setProperty('--island-center', `calc(50% + ${local.islandOffset}px)`, 'important');
     const cachedPolicy = local.hybridRemotePolicy as { sensitivePatterns?: unknown } | undefined;
     const cachedPatterns = Array.isArray(cachedPolicy?.sensitivePatterns) ? cachedPolicy.sensitivePatterns.filter((value): value is string => typeof value === 'string') : [];
     if (!port) {
@@ -122,7 +150,7 @@ function initialize() {
       lock.hidden = !locked;
       if (!pill.dataset.state || ['locked', 'idle'].includes(pill.dataset.state)) {
         pill.dataset.state = locked ? 'locked' : 'idle';
-        label.textContent = locked ? 'Locked · device only' : 'Hybrid Island';
+        label.textContent = locked ? 'Locked to this laptop' : 'Hybrid Island';
       }
     }
     sizeShell();
@@ -147,7 +175,7 @@ function initialize() {
     const message = event.data;
     if (!message || typeof message !== 'object') return;
     if (message.type === 'resize' && frame && Number.isFinite(message.height)) {
-      desiredHeight = Math.min(850, Math.max(220, message.height));
+      desiredHeight = Math.min(850, Math.max(40, message.height));
       sizeShell();
     }
     if (message.type === 'state' && states.includes(message.state) && typeof message.text === 'string') {
@@ -202,7 +230,7 @@ function initialize() {
       pill.dataset.state = 'error';
       embeddingBlocked = true;
       imageJob = '';
-      label.textContent = 'Page policy blocked island · open Nano setup';
+      label.textContent = 'Page blocked the island. Open Nano setup';
       pill.title = 'COEP or page policy may block the embedded island. Open the extension welcome page to check Nano; try a regular HTML page.';
       void setOpen(false);
     }, 7_000);
@@ -213,6 +241,7 @@ function initialize() {
     open = next;
     sizeShell();
     pill.setAttribute('aria-expanded', String(open));
+    pill.inert = open;
     updateVisibility();
     if (next && !frame) {
       opening ??= mountPanel().catch(() => {
@@ -239,11 +268,11 @@ function initialize() {
     const move = (e: PointerEvent) => {
       if (Math.abs(e.clientX - start) < 5 && !dragged) return;
       dragged = true;
-      host.style.setProperty('left', `${Math.min(innerWidth - 90, Math.max(90, origin + e.clientX - start))}px`, 'important');
+      host.style.setProperty('--island-center', `${Math.min(innerWidth - 90, Math.max(90, origin + e.clientX - start))}px`, 'important');
     };
     const end = () => {
       pill.removeEventListener('pointermove', move);
-      if (dragged) void chrome.storage.local.set({ islandOffset: parseFloat(host.style.left) - innerWidth / 2 });
+      if (dragged) void chrome.storage.local.set({ islandOffset: host.getBoundingClientRect().left + host.getBoundingClientRect().width / 2 - innerWidth / 2 });
     };
     pill.addEventListener('pointermove', move);
     pill.addEventListener('pointerup', end, { once: true });

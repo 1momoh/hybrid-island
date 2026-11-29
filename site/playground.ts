@@ -4,7 +4,7 @@ import type { LedgerEntry } from '../src/core/ledger';
 import type { Action } from '../src/core/prompts';
 import { renderText, renderGrounding } from '../src/extension/render';
 import { estimateTokens } from '../src/core/tokens';
-import { byId, copyText, formatLatency } from '../src/extension/ui';
+import { byId, copyText, formatLatency, routeDetail, routeLabel } from '../src/extension/ui';
 
 const input = byId<HTMLTextAreaElement>('play-input');
 const lockSwitch = byId<HTMLInputElement>('play-lock');
@@ -13,20 +13,23 @@ const engineLabel = byId('play-engine');
 const badge = byId('play-badge');
 const note = byId('play-note');
 const reason = byId('play-reason');
+const data = byId('play-data');
 const ledger = byId('play-ledger');
 const controls = [...document.querySelectorAll<HTMLButtonElement>('button[data-action]')];
 let history: LedgerEntry[] = [];
 let engine: ReturnType<typeof createHybridEngine> | undefined;
 
+const cloudSetup = 'Cloud answers need one more setup step from the builder. You can use Gemini Nano on this laptop if it’s on.';
+
 try {
   engine = createHybridEngine({ kind: 'web' });
-  note.textContent = engine.setupNotice;
+  note.textContent = engine.setupNotice ? cloudSetup : '';
 } catch (error) {
   note.textContent = friendlyError(error);
   for (const button of controls) button.disabled = true;
 }
 
-function meter() { byId('play-meter').textContent = `~${estimateTokens(input.value).toLocaleString()} / 5,000 est. tokens · ${input.value.length.toLocaleString()} characters`; }
+function meter() { byId('play-meter').textContent = `~${estimateTokens(input.value).toLocaleString()} tokens / ${input.value.length.toLocaleString()} chars`; }
 input.addEventListener('input', meter);
 const shortSample = input.value;
 byId('preset-short').addEventListener('click', () => { input.value = shortSample; meter(); });
@@ -43,7 +46,11 @@ for (const button of controls) {
     lockSwitch.disabled = input.disabled = true;
     badge.dataset.engine = 'working';
     engineLabel.textContent = 'Checking route…';
+    badge.hidden = false;
+    data.hidden = true;
     output.textContent = '';
+    output.classList.remove('failed');
+    output.classList.add('loading');
     reason.hidden = true;
     const hostname = location.hostname || 'playground.local';
     try {
@@ -51,19 +58,21 @@ for (const button of controls) {
         hostname, action, text: action === 'factcheck' ? selectedSentence : input.value, tone: 'Shorter',
         userLocks: lockSwitch.checked ? [hostname] : [],
       }, {
-        onRoute: route => { engineLabel.textContent = 'Working'; reason.textContent = route.reason; reason.hidden = false; },
+        onRoute: route => { engineLabel.textContent = 'Working'; reason.textContent = routeDetail(route.reason); reason.hidden = false; },
         onText: text => { output.textContent = text; },
         onDownload: fraction => { engineLabel.textContent = `Downloading Gemini Nano ${Math.round(fraction * 100)}%`; },
         onEntry: async entry => {
           history = appendEntry(history, entry);
           const totals = ledgerTotals(history);
-          ledger.textContent = `Privacy Ledger · ${totals.sent.toLocaleString()} characters sent in this tab`;
+          ledger.textContent = `${totals.sent.toLocaleString()} characters sent in this tab`;
         },
       });
       const local = result.entry.actualSource === 'on_device';
       badge.dataset.engine = local ? 'local' : 'cloud';
-      engineLabel.textContent = `${local ? 'On-device' : 'Cloud'} · ${formatLatency(result.entry.latencyMs)}`;
-      reason.textContent = `${result.entry.reason} · ${result.entry.charsSentToCloud.toLocaleString()} characters sent`;
+      engineLabel.textContent = routeLabel(local, result.entry.reason);
+      data.textContent = `${formatLatency(result.entry.latencyMs)}  ${result.entry.charsSentToCloud.toLocaleString()} characters sent`;
+      data.hidden = false;
+      reason.textContent = routeDetail(result.entry.reason);
       reason.hidden = false;
       if (result.replies) {
         output.replaceChildren();
@@ -82,12 +91,17 @@ for (const button of controls) {
         }
       } else { renderText(output, result.text); renderGrounding(output, result.grounding, result.caveat); }
     } catch (error) {
-      const message = friendlyError(error);
+      const detail = friendlyError(error);
+      const message = engine.setupNotice && detail.includes(engine.setupNotice)
+        ? detail.replace(engine.setupNotice, cloudSetup)
+        : /app.?check|cloud setup|configured cloud/i.test(detail) ? cloudSetup + (detail.includes('Nothing was sent.') ? ' Nothing was sent.' : '') : detail;
       badge.dataset.engine = 'error';
-      engineLabel.textContent = message.includes('nothing was sent') ? 'Locked · request refused' : 'Could not run';
+      engineLabel.textContent = message.includes('nothing was sent') ? 'Locked request refused' : 'Could not run';
+      output.classList.add('failed');
       output.textContent = message;
       reason.hidden = true;
     } finally {
+      output.classList.remove('loading');
       for (const control of controls) control.disabled = false;
       lockSwitch.disabled = input.disabled = false;
       byId<HTMLButtonElement>('preset-short').disabled = byId<HTMLButtonElement>('preset-long').disabled = false;

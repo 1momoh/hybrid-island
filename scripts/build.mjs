@@ -10,14 +10,28 @@ for (const dir of [extension, site]) {
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
 }
+const fonts = [
+  ['@fontsource-variable/newsreader', 'newsreader-latin-opsz-normal.woff2'],
+  ['@fontsource/jetbrains-mono', 'jetbrains-mono-latin-400-normal.woff2'],
+  ['@fontsource/jetbrains-mono', 'jetbrains-mono-latin-500-normal.woff2'],
+];
+for (const dir of [extension, site]) {
+  await mkdir(join(dir, 'fonts'));
+  await Promise.all([
+    ...fonts.map(([pkg, file]) => cp(join('node_modules', pkg, 'files', file), join(dir, 'fonts', file))),
+    cp('node_modules/@fontsource-variable/newsreader/LICENSE', join(dir, 'fonts', 'newsreader-OFL.txt')),
+    cp('node_modules/@fontsource/jetbrains-mono/LICENSE', join(dir, 'fonts', 'jetbrains-mono-OFL.txt')),
+  ]);
+}
 const browser = { platform: 'browser', target: 'chrome139', bundle: true, minify: true, legalComments: 'linked' };
 await Promise.all([
   build({ ...browser, entryPoints: ['src/extension/content.ts'], outfile: join(extension, 'content.js'), format: 'iife' }),
   build({ ...browser, entryPoints: ['background', 'island', 'options', 'onboarding'].map(file => `src/extension/${file}.ts`), outdir: extension, format: 'esm' }),
-  build({ ...browser, entryPoints: ['site/playground.ts'], outfile: join(site, 'playground.js'), format: 'esm' }),
+  build({ ...browser, entryPoints: ['site/playground.ts', 'site/replay.ts'], outdir: site, format: 'esm' }),
   ...['manifest.json', 'extension.css', 'island.html', 'onboarding.html', 'options.html'].map(file => cp(join('src/extension', file), join(extension, file))),
-  ...['index.html', 'site.css'].map(file => cp(join('site', file), join(site, file))),
-  ...['LICENSE'].map(file => cp(file, join(extension, file))),
+  ...['index.html', '404.html', 'site.css', 'favicon.svg', 'social.svg'].map(file => cp(join('site', file), join(site, file))),
+  cp('LICENSE', join(extension, 'LICENSE')),
+  cp('LICENSE', join(site, 'LICENSE.txt')),
 ]);
 
 // Placeholder release URLs never ship as broken anchors.
@@ -34,10 +48,9 @@ function pngChunk(kind, data) {
 }
 
 function pixel(x, y) {
-  if (Math.hypot(x - 39, y - 50) < 5.8) return [151, 247, 190, 255];
+  if (Math.hypot(x - 39, y - 50) < 5.8) return [255, 176, 0, 255];
   const radius = Math.hypot(Math.max(0, Math.abs(x - 50) - 20), y - 50);
-  if (radius < 14) return [11, 11, 15, 255];
-  if (radius < 16) return [60, 78, 69, 255];
+  if (radius < 14) return [0, 0, 0, 255];
   return [0, 0, 0, 0];
 }
 
@@ -67,7 +80,6 @@ function png(size) {
 
 await mkdir(join(extension, 'icons'));
 for (const size of [16, 32, 48, 128]) await writeFile(join(extension, 'icons', `${size}.png`), png(size));
-await writeFile(join(site, 'favicon.png'), png(32));
 
 async function zip(dir) {
   const files = (await readdir(dir, { recursive: true, withFileTypes: true })).filter(entry => entry.isFile());

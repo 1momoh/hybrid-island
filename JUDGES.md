@@ -1,6 +1,6 @@
 # Judges’ guide
 
-I use the same Firebase AI Logic adapter in the extension and playground. The Firebase project values and demo URLs are deliberately placeholders; local tests and builds work without them. Real cloud inference needs the public config and App Check described in [README](README.md).
+I use the same Firebase AI Logic adapter in the extension and playground. The Firebase project is configured. The web App Check key and demo video URL are optional build setup. Local tests and builds run without them. Real cloud inference needs the public config and App Check described in [README](README.md).
 
 ## Five-minute path
 
@@ -14,7 +14,7 @@ I use the same Firebase AI Logic adapter in the extension and playground. The Fi
 
 | Action | Default engine | Why |
 |---|---|---|
-| Short summarize, explain, rewrite, replies, ask, image | Nano preferred | private · instant · works offline after download; only images require image capability |
+| Short summarize, explain, rewrite, replies, ask, image | Nano preferred | private, instant and works offline after download; only images require image capability |
 | Long unlocked input (>5,000 estimated tokens) | Cloud preferred | long page; locked summaries split locally |
 | Check facts (selection only) | Cloud only | fresh facts need Google Search; locked sites refuse |
 | Allowed locked action | Nano only | no cloud inference path |
@@ -35,7 +35,7 @@ I need a project with Search grounding quota (Blaze); without it Check facts fal
 | Image activation recovery, navigation reset and Copy | [Island tests](tests/island.test.ts) |
 | Release placeholders are removed, Firebase is pinned, Windows ZIP paths are normalized | [Verification](scripts/verify.mjs), [build](scripts/build.mjs) |
 
-The landing hero is illustrative. I use deterministic model/Chrome fixtures in automated tests; the browser SDK integration bundles the actual installed Firebase SDK. I still need a real Chrome hardware smoke test and configured cloud smoke test before recording. COEP and Permissions-Policy can block an embedded island or Nano; I show the reason and offer top-level Nano setup, without weakening locked-site routing. The ledger counts successful result inputs under documented conventions, not all network bytes or failed cloud attempts.
+The landing page shows a scripted replay with illustrative receipt counts. The playground runs the same routing policy as the extension. I use deterministic model/Chrome fixtures in automated tests; the browser SDK integration bundles the actual installed Firebase SDK. I still need a real Chrome hardware smoke test and configured cloud smoke test before recording. COEP and Permissions-Policy can block an embedded island or Nano; I show the reason and offer top-level Nano setup, without weakening locked-site routing. The ledger counts successful result inputs under documented conventions, not all network bytes or failed cloud attempts.
 
 ## Machine-readable setup
 
@@ -57,7 +57,7 @@ configuration:
   public_web_config_file: "src/config/firebase.config.ts"
   extension_app_check_token: "Options, local storage only"
   web_app_check_key: "recaptchaSiteKey in the same config file"
-  release_link_environment: [HI_VIDEO_URL, HI_HOSTED_URL]
+  release_link_environment: [HI_VIDEO_URL]
   optional_remote_config: [cloud_model, sensitive_domains]
   hosting_project_file: ".firebaserc"
 success:

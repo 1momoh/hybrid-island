@@ -3,107 +3,130 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f6ee">
-  <meta name="description" content="Hybrid Island gives every AI action a visible route. Lock sensitive sites to Gemini Nano on your own device.">
-  <title>Hybrid Island — Privacy-routed AI for Chrome</title>
-  <link rel="icon" href="./favicon.png" type="image/png">
-  <link rel="stylesheet" href="./site.css">
-  <script type="module" src="./playground.js"></script>
+  <meta name="theme-color" content="#EAEEF2">
+  <title>Hybrid Island | Private pages stay on this laptop</title>
+  <meta name="description" content="Hybrid Island answers on Gemini Nano and shows when a request needs the cloud. Lock private pages to this laptop.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Hybrid Island">
+  <meta property="og:description" content="Your private pages stay on this laptop.">
+  <meta property="og:image" content="/social.svg">
+  <meta property="og:image:alt" content="A black Hybrid Island pill with an amber light">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/site.css">
+  <script type="module" src="/replay.js"></script>
+  <script type="module" src="/playground.js"></script>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header class="nav wrap">
-    <a class="brand" href="#top"><span class="glyph" aria-hidden="true"></span>Hybrid Island</a>
-    <nav aria-label="Main"><a href="#policy">How it routes</a><a href="#playground">Playground</a><a class="nav-install" href="#install">Install ↗</a></nav>
+    <a class="brand" href="/"><span class="glyph" aria-hidden="true"></span>Hybrid Island</a>
+    <nav aria-label="Main"><a href="#install">Install</a><a href="https://github.com/1momoh/hybrid-island">Source</a></nav>
   </header>
-  <main id="top">
-    <section class="hero wrap" aria-labelledby="hero-heading">
-      <div class="hero-copy">
-        <p class="eyebrow">PRIVACY-ROUTED AI FOR CHROME</p>
-        <h1 id="hero-heading">Keep sensitive pages <em>on your device.</em></h1>
-        <p>Hybrid Island routes every action through a visible policy. Locked sites run only on Gemini Nano. Other sites can fall back to Gemini in the cloud.</p>
-        <div class="hero-actions">
-          <a class="button primary" href="#playground">Try the live playground <span aria-hidden="true">↗</span></a>
-          <a class="button secondary" href="./hybrid-island-extension.zip" download>Download extension <span aria-hidden="true">↓</span></a>
+  <main id="main" tabindex="-1">
+    <section aria-labelledby="hero-heading">
+      <div class="hero wrap">
+        <h1 id="hero-heading">Your private pages stay on this laptop.</h1>
+        <p>Get answers in Chrome with Gemini Nano. Lock a site to keep its text on your device.</p>
+        <div class="actions">
+          <a class="button primary" href="/hybrid-island-extension.zip" download>Download for Chrome</a>
+          <a href="#playground">Try it in this tab</a>
         </div>
       </div>
-      <figure class="stage" aria-label="Illustrated example of Hybrid Island summarizing a locked billing page on device">
-        <div class="browser" aria-hidden="true">
-          <div class="browser-top"><span class="window-dots"></span><span class="browser-address">accounts.example.com / statements</span></div>
-          <div class="browser-page">
-            <div class="browser-sidebar">
-              <span class="mock-brand"></span><span></span><span></span><span></span>
+      <figure id="replay">
+        <div class="stage">
+          <div class="browser">
+            <div class="tabs">
+              <span id="bank-tab" class="tab active"><i class="favicon bank-icon" aria-hidden="true"></i>Ikoyi Mutual</span>
+              <span id="article-tab" class="tab"><i class="favicon article-icon" aria-hidden="true"></i>Lagos Review</span>
             </div>
-            <div class="browser-article">
-              <div class="page-label">YOUR ACCOUNT</div>
-              <div class="mock-heading">April statement</div>
-              <div class="mock-rule"></div>
-              <div class="mock-cards"><span></span><span></span></div>
-              <div class="mock-lines"><span></span><span></span><span></span><span></span></div>
+            <div class="toolbar">
+              <svg viewBox="0 0 52 18" width="52" height="18" fill="none" stroke="currentColor" aria-hidden="true"><path d="M9 4 4 9l5 5M4 9h13M39 4a6 6 0 1 0 4 6M43 3v5h-5"/></svg>
+              <div class="address"><span id="replay-address">bank.ikoyimutual.example/statements/november</span></div>
+              <div class="replay-controls actions"><button id="replay-toggle" hidden>Pause</button><button id="replay-restart" hidden>Replay</button><button id="replay-next" hidden>Next scene</button></div>
             </div>
-          </div>
-          <div class="mock-island">
-            
-            <div class="mock-expanded">
-              <div class="mock-header"><strong>Hybrid Island</strong><span class="mini-lock">Locked</span></div>
-              <div class="mock-result">
-                <p class="mock-engine"><i></i> On-device · 380 ms</p>
-                <div class="mock-result-title">April at a glance</div>
-                <p>Your statement is ready. The balance is due on May 18 and autopay is scheduled.</p>
+            <div class="browser-content">
+              <div class="browser-page">
+                <article id="bank-page">
+                  <p class="publication">Ikoyi Mutual</p>
+                  <h2>November statement</h2>
+                  <p class="byline">Amara Okoye <span class="data">•••• 0384</span></p>
+                  <div class="balances"><div>Opening balance <b>₦124,000</b></div><div>Closing balance <b>₦162,800</b></div></div>
+                  <table class="transactions">
+                    <thead><tr><th scope="col">Date</th><th scope="col">Transaction</th><th scope="col">Amount</th></tr></thead>
+                    <tbody>
+                      <tr><td>04 Nov</td><td>Cowrie Studio payroll</td><td>+₦85,000</td></tr>
+                      <tr><td>08 Nov</td><td>Adeyemi Books</td><td>−₦7,200</td></tr>
+                      <tr><td>16 Nov</td><td>Lagoon Homes service charge</td><td>−₦32,000</td></tr>
+                      <tr><td>23 Nov</td><td>Sunday market transfer</td><td>−₦7,000</td></tr>
+                    </tbody>
+                  </table>
+                </article>
+                <article id="article-page" hidden>
+                  <p class="publication">Lagos Review</p>
+                  <h2>The history of Lagos’s power grid</h2>
+                  <p class="byline">By Tola Akinyemi <span>12 November 2026</span></p>
+                  <p class="byline">Excerpt from a longer article</p>
+                  <p><mark id="replay-selection">When public electric lighting reached Lagos in 1896, it served a short stretch of the island, leaving most of the wider city to rely on oil lamps and other sources of light well into the next century, even there.</mark></p>
+                  <p>As Lagos grew across the lagoon, households bought batteries and workshops planned around outages.</p>
+                </article>
               </div>
-              <p class="mock-meta">Locked site · 0 characters sent</p>
+              <aside class="receipt" aria-labelledby="receipt-heading">
+                <h2 id="receipt-heading">Privacy Ledger</h2>
+                <div class="receipt-columns" aria-hidden="true"><span>Time</span><span>Host</span><span>Where</span><span>Chars</span></div>
+                <ol id="replay-rows" aria-label="Replay entries"></ol>
+                <dl class="totals">
+                  <dt>Kept on laptop</dt><dd id="replay-kept">0 ch</dd>
+                  <dt>Sent to cloud</dt><dd id="replay-sent">0 ch</dd>
+                </dl>
+              </aside>
+              <div class="replay-dock">
+                <div class="replay-shadow" aria-hidden="true"><div class="replay-shell"></div></div>
+                <div id="replay-pill" class="replay-pill">
+                  <svg id="replay-lock" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>
+                  <span id="replay-pill-label">Locked to this laptop</span>
+                </div>
+                <div class="replay-panel" id="replay-panel" aria-hidden="true">
+                  <div class="replay-panel-top"><span>Hybrid Island</span><span id="replay-policy">Locked to this laptop</span></div>
+                  <div><span id="replay-action" class="replay-action">Summarize</span></div>
+                  <div class="replay-reading" data-answer=""><p id="replay-answer"></p></div>
+                  <p id="replay-route" class="route"><i id="replay-dot" class="dot" aria-hidden="true"></i><span id="replay-route-label"></span></p>
+                  <p id="replay-data" class="data"></p>
+                </div>
+
+              </div>
             </div>
           </div>
         </div>
-        <figcaption><span class="tiny-dot"></span> Extension preview <span class="caption-note">Illustrative result</span></figcaption>
+        <figcaption class="wrap caption">Scripted replay. Account and timing data are illustrative.</figcaption>
       </figure>
     </section>
-
-    <section class="features wrap" aria-label="Features">
-      <article><span class="feature-symbol" aria-hidden="true">≡</span><h2>Read faster</h2><p>Summarize a long article, explain a passage, or ask one question about the page you’re on.</p></article>
-      <article><span class="feature-symbol" aria-hidden="true">↳</span><h2>Write in place</h2><p>Rewrite a selection in four tones or get three reply drafts you can copy individually.</p></article>
-      <article><span class="feature-symbol" aria-hidden="true">◎</span><h2>See where it ran</h2><p>Every answer shows the actual engine, elapsed time, and the route that led there.</p></article>
+    <section id="policy" class="section wrap">
+      <h2>Where each answer is made</h2>
+      <table class="policy">
+        <thead><tr><th scope="col">Request</th><th scope="col">Where it runs</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Summaries, rewrites and replies</th><td>This laptop first</td></tr>
+          <tr><th scope="row">Locked site</th><td>This laptop only. Requests that need the cloud are refused.</td></tr>
+          <tr><th scope="row">Unlocked page over <span class="data">~5,000</span> tokens</th><td>Cloud first</td></tr>
+          <tr><th scope="row">Fact check</th><td>Cloud. Only your selection is sent.</td></tr>
+        </tbody>
+      </table>
+      <p>Webmail, banking, payments and health portals are locked by default. You can lock any site.</p>
     </section>
-
-    <section id="policy" class="section wrap policy">
-      <div>
-        <p class="eyebrow">THE ROUTING POLICY</p>
-        <h2>Sensitive sites get a hard lock.</h2>
-        <p>Webmail, banking, health, payments, and any site you lock get a device-only route. If Nano is unavailable, the island refuses the request.</p>
-        <p><strong>The Privacy Ledger</strong> keeps the last 50 reported results, with the site, engine, and input character counts. Review or export it from Options.</p>
-      </div>
-      <div class="diagram" aria-label="Routing diagram">
-        <div class="diagram-entry">Your action</div><div class="connector"></div>
-        <div class="diagram-branches">
-          <article><p><span class="tiny-dot amber"></span> Locked site</p><strong>Gemini Nano only</strong><small>Long summaries split and combine locally. If Nano is missing, the action stops.</small></article>
-          <article><p><span class="tiny-dot blue"></span> Unlocked site</p><strong>Gemini Nano first</strong><small>Gemini cloud can run when Nano is unavailable. Long inputs try cloud first.</small></article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section wrap">
-      <h2>Why some work stays on the device and some goes to the cloud</h2>
-      <p>I use the smallest route that fits the task. “Instant” describes the local route's intent; latency depends on hardware and download state.</p>
-      <table><thead><tr><th>Action</th><th>Default engine</th><th>Why</th></tr></thead><tbody>
-      <tr><td>Short summaries, explain, rewrite, replies, ask, image</td><td>Nano preferred</td><td>private · instant · works offline once downloaded; image capability required only for images</td></tr>
-      <tr><td>Long summary (&gt;5,000 estimated tokens)</td><td>Cloud preferred on unlocked sites</td><td>long page; locked summaries split locally</td></tr>
-      <tr><td>Check facts (selected sentence only)</td><td>Cloud only</td><td>fresh facts need Google Search; refused on locked sites</td></tr>
-      </tbody></table>
-      <p>Routing evidence: <a href="https://github.com/1momoh/hybrid-island/blob/main/tests/policy.test.ts">policy tests</a> and <a href="https://github.com/1momoh/hybrid-island/blob/main/tests/hybrid.test.ts">adapter tests</a>. The preview above is illustrative; browser and cloud smoke tests need configured services.</p>
-    </section>
-    <section id="playground" class="section playground wrap" aria-labelledby="play-title">
-      <div class="play-heading">
-        <p class="eyebrow">LIVE PLAYGROUND</p>
-        <h2 id="play-title">Try the hybrid engine in this tab.</h2>
-        <p>The playground uses the same routing policy and Firebase AI Logic adapter as the extension.</p>
-      </div>
+    <section id="playground" class="section wrap" aria-labelledby="play-title">
+      <h2 id="play-title">Try it in this tab</h2>
       <div class="live">
         <div class="live-input">
           <label for="play-input">Source text</label>
-          <textarea id="play-input" maxlength="240000" rows="6">Hi Jordan, quick update on the library fundraiser. We moved the book sale to Saturday, May 18, from 10 a.m. to 2 p.m. Donations can be dropped off at the front desk until Thursday. Could you confirm whether you can cover the first volunteer shift?</textarea>
+          <textarea id="play-input" maxlength="240000" rows="6">Hi Jordan, the library book sale moved to Saturday, May 18. Can you cover the first shift, 10 a.m. to noon?</textarea>
           <p id="play-meter" class="play-note" aria-live="polite"></p>
-          <div class="play-actions"><button type="button" id="preset-short">Short email (~60 tokens)</button><button type="button" id="preset-long">Long article (~6,200 tokens)</button></div>
-          <p class="play-note">For Check facts, select one sentence inside the source field.</p>
-          <label class="switch"><input type="checkbox" id="play-lock"><span class="switch-track"></span>Lock to device</label>
+          <div class="play-actions"><button type="button" id="preset-short">Short email</button><button type="button" id="preset-long">Long article</button></div>
+          <p class="play-note">Select a sentence to check it.</p>
+        </div>
+        <div class="live-output">
+          <header class="live-top"><span>Hybrid Island</span><label class="lock-toggle"><input type="checkbox" id="play-lock"><span>Lock to this laptop</span></label></header>
           <div class="play-actions">
             <button type="button" data-action="summarize">Summarize</button>
             <button type="button" data-action="rewrite">Rewrite shorter</button>
@@ -111,41 +134,28 @@
             <button type="button" data-action="factcheck">Check facts</button>
           </div>
           <p id="play-note" class="play-note" role="status"></p>
-        </div>
-        <div class="live-output">
-          <div class="live-top"><span class="status" id="play-badge" role="status"><span class="tiny-dot"></span><span id="play-engine">Ready</span></span><span class="live-label">LIVE RESULT</span></div>
-          <div id="play-output" class="play-output">Your answer and its actual engine will appear here.</div>
+          <div id="play-output" class="play-output"></div>
+          <p id="play-badge" class="route play-route" role="status" hidden><i class="dot" aria-hidden="true"></i><span id="play-engine"></span></p>
+          <p id="play-data" class="data" hidden></p>
           <p id="play-reason" class="play-note" hidden></p>
-          <p id="play-ledger" class="play-ledger">Privacy Ledger · 0 characters sent in this tab</p>
+          <p id="play-ledger" class="play-ledger">0 characters sent in this tab</p>
         </div>
       </div>
     </section>
-
-    <section id="install" class="section wrap setup">
-      <div>
-        <p class="eyebrow">CHROME EXTENSION</p>
-        <h2>Install Hybrid Island.</h2>
-        <ol>
-          <li><a href="./hybrid-island-extension.zip" download>Download the extension ZIP</a> and extract it.</li>
-          <li>In Chrome, open <code>chrome://extensions</code> and turn on Developer mode.</li>
-          <li>Click <strong>Load unpacked</strong> and choose the extracted folder containing <code>manifest.json</code>.</li>
-          <li>Open a website, then click the pill or press <kbd>Alt</kbd> + <kbd>I</kbd>.</li>
-        </ol>
-      </div>
-      <div>
-        <p class="eyebrow">ON-DEVICE SETUP</p>
-        <h2>Get Gemini Nano ready.</h2>
-        <ol>
-          <li>Use desktop Chrome 139+ with about 22 GB of free disk space and supported hardware. Check Chrome’s requirements for the applicable RAM or VRAM path.</li>
-          <li>Enable the text Prompt API in Chrome if needed. Image descriptions additionally need <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code>. Restart after changing flags.</li>
-          <li>Use the extension welcome page to download Nano. Check Chrome’s model status at <code>chrome://on-device-internals</code>.</li>
-        </ol>
-      </div>
+    <section id="install" class="section wrap">
+      <h2>Install Hybrid Island</h2>
+      <ol class="install">
+        <li><a href="/hybrid-island-extension.zip" download>Download the zip</a> and extract it.</li>
+        <li>Open <code>chrome://extensions</code> <button type="button" data-copy="chrome://extensions" aria-label="Copy Chrome extensions address" hidden>Copy</button> and turn on Developer mode.</li>
+        <li>Click <strong>Load unpacked</strong> and pick the extracted folder.</li>
+        <li>Enable the Prompt API at <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code> <button type="button" data-copy="chrome://flags/#prompt-api-for-gemini-nano-multimodal-input" aria-label="Copy Gemini Nano flag address" hidden>Copy</button>. Restart Chrome. On the welcome page, choose <strong>Download Gemini Nano</strong>.</li>
+      </ol>
     </section>
   </main>
   <footer class="site-footer wrap">
-    <a class="brand" href="#top"><span class="glyph" aria-hidden="true"></span>Hybrid Island</a>
-    <div><a data-config-link="HOSTED_URL" href="https://hybrid-island-2026.web.app">Hosted playground ↗</a><a href="https://github.com/1momoh/hybrid-island">GitHub ↗</a><a data-config-link="VIDEO_URL" href="VIDEO_URL_PLACEHOLDER">Demo video ↗</a></div>
+    <a class="brand" href="/"><span class="glyph" aria-hidden="true"></span>Hybrid Island</a>
+    <nav aria-label="Project"><a href="https://github.com/1momoh/hybrid-island">Source on GitHub</a><a data-config-link="VIDEO_URL" href="">Demo video</a><a href="/LICENSE.txt">Apache-2.0 license</a></nav>
+    <p>The playground contacts the cloud only when you run an action that needs it.</p>
   </footer>
 </body>
 </html>

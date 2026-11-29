@@ -54,7 +54,7 @@ describe('island activation and stale state', () => {
     expect(run.mock.calls[0][0].text).toBe('Only the selection.');
     expect(document.getElementById('copy')?.hidden).toBe(false);
     expect(document.querySelector('#output strong')?.textContent).toBe('Plain answer');
-    expect(port.postMessage).toHaveBeenCalledWith(expect.objectContaining({ text: 'On-device · 412 ms · 0 chars sent' }));
+    expect(port.postMessage).toHaveBeenCalledWith(expect.objectContaining({ text: 'This laptop  412 ms  0 characters sent' }));
     await port.onmessage({ data: { context: { ...source, url: 'https://example.org/next' } } });
     expect(document.getElementById('result')?.hidden).toBe(true);
   });

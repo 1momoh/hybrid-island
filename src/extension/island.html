@@ -12,7 +12,6 @@
   <main id="island-panel" class="panel">
     <div class="panel-top">
       <div class="identity">
-        <span class="mark" aria-hidden="true"></span>
         <div class="identity-text"><h1>Hybrid Island</h1><p id="host">Connecting to this page…</p></div>
       </div>
       <div class="icon-actions">
@@ -21,7 +20,6 @@
       </div>
     </div>
     <div class="signal">
-      <span id="route-dot" class="status-dot"></span>
       <p id="site-policy">Waiting for page context</p>
     </div>
     <div id="actions" class="action-grid" aria-label="Actions"></div>
@@ -31,7 +29,7 @@
       <label for="question" id="question-label" hidden>Your question</label>
       <input id="question" name="question" type="text" maxlength="500" placeholder="What should I know about this?" hidden>
       <div class="run-row">
-        <button id="run" class="primary" type="submit" disabled>Summarize page <span aria-hidden="true">↗</span></button>
+        <button id="run" class="primary" type="submit" disabled>Summarize page</button>
         <button id="stop" type="button" class="compact" hidden>Stop</button>
         <span id="working" role="status"></span>
       </div>
@@ -39,17 +37,18 @@
     <p id="error" class="error" role="alert" hidden></p>
     <section id="result" class="result" aria-label="Answer" hidden>
       <div class="result-header">
-        <p id="engine" class="engine" role="status"><span class="status-dot"></span><span id="engine-label">Working…</span></p>
         <button id="copy" class="compact" type="button" hidden>Copy</button>
       </div>
       <div id="output" class="output"></div>
+      <p id="engine" class="engine" role="status"><span class="status-dot" aria-hidden="true"></span><span id="engine-label">Working…</span></p>
+      <p id="engine-data" class="data" hidden></p>
       <p id="reason" class="result-reason" hidden></p>
     </section>
     <footer class="panel-footer">
       <p id="setup" class="muted" hidden></p>
-      <button id="ledger" class="text-button" type="button">Privacy Ledger ↗</button>
+      <button id="ledger" class="text-button" type="button">Privacy Ledger</button>
       <button id="hide-site" class="text-button muted" type="button">Hide on this site</button>
-      <button id="nano-setup" class="text-button muted" type="button">Nano setup ↗</button>
+      <button id="nano-setup" class="text-button muted" type="button">Nano setup</button>
     </footer>
   </main>
 </body>

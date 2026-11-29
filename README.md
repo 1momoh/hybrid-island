@@ -17,7 +17,7 @@ I built a Dynamic Island for Chrome that explains its engine choice. The black p
 
 | Action | Default engine | Why |
 |---|---|---|
-| Short summarize, explain, rewrite, replies, ask, image | `PREFER_ON_DEVICE` | private · instant · works offline after download; image capability only for image requests |
+| Short summarize, explain, rewrite, replies, ask, image | `PREFER_ON_DEVICE` | private, instant and works offline after download; image capability only for image requests |
 | Long input (>5,000 estimated tokens) | `PREFER_IN_CLOUD` on unlocked sites | long page; locked summaries use local map-reduce |
 | Check facts, selected sentence only | `ONLY_IN_CLOUD` | fresh facts need Google Search; refused on locked sites |
 | Any allowed action on a locked site | `ONLY_ON_DEVICE` | no cloud inference path; refuse if Nano cannot run it |
@@ -45,7 +45,7 @@ I swap public Firebase web values and the hosted reCAPTCHA v3 site key in **[src
 2. For the extension I register an App Check debug token and enter it in **Options**, stored locally. App Check uses that registered debug token with a fail-closed `CustomProvider` stub to avoid remote scripts under MV3. Hosted App Check uses reCAPTCHA v3. I enforce App Check for AI Logic in the Firebase console.
 3. Optional Remote Config string keys are `cloud_model` (default `gemini-3.5-flash-lite`) and `sensitive_domains` (JSON array). Patterns append to bundled defaults. I cache validated policy in extension local storage (web: localStorage). I load the cache before first policy display. An unlocked user action awaits refresh before inference; if no valid policy is available, cloud is disabled. Fetch timeout is 3 seconds and minimum interval is 60 seconds. Known locked sites never refresh Firebase configuration.
 4. I replace the hosting deployment project in `.firebaserc` separately before deploying with `firebase deploy --only hosting`.
-5. Release links are optional build inputs: `HI_VIDEO_URL=https://… HI_HOSTED_URL=https://… pnpm build`. The build substitutes concrete HTTP(S) links and removes missing, invalid or placeholder anchors from the footer. Source placeholders stay available for later configuration.
+5. Release links are optional build inputs: `HI_VIDEO_URL=https://… pnpm build`. The build substitutes concrete HTTP(S) links and removes missing, invalid or placeholder anchors from the footer. Source placeholders stay available for later configuration.
 
 [Hosted playground](https://hybrid-island-2026.web.app). Demo video: added at submission. [Source repository](https://github.com/1momoh/hybrid-island).
 
@@ -68,7 +68,7 @@ I swap public Firebase web values and the hosted reCAPTCHA v3 site key in **[src
 | Transient activation guard resets image activity; navigation clears stale state; Copy applies to text results | [island](src/extension/island.ts) | [island interaction tests](tests/island.test.ts) |
 | Placeholder release anchors never ship | [build](scripts/build.mjs) | [release-link tests](tests/build.test.mjs), verify release-links check |
 
-I use Firebase AI Logic for all inference, including streamed text, typed JPEG/PNG parts, and three reply drafts constrained by Firebase schema in cloud and JSON Schema on Nano. The installed `@firebase/ai` 3.1.0 declarations define `GoogleSearchTool.googleSearch` as the empty `GoogleSearch` interface and expose `GroundingMetadata.searchEntryPoint.renderedContent`. The landing hero is illustrative. Automated model responses and Chrome APIs are deterministic fixtures; the browser integration uses the real bundled Firebase SDK.
+I use Firebase AI Logic for all inference, including streamed text, typed JPEG/PNG parts, and three reply drafts constrained by Firebase schema in cloud and JSON Schema on Nano. The installed `@firebase/ai` 3.1.0 declarations define `GoogleSearchTool.googleSearch` as the empty `GoogleSearch` interface and expose `GroundingMetadata.searchEntryPoint.renderedContent`. The landing page shows a scripted replay with illustrative receipt counts. The playground runs the same routing policy as the extension. Automated model responses and Chrome APIs are deterministic fixtures; the browser integration uses the real bundled Firebase SDK.
 
 ## Privacy and honest limits
 

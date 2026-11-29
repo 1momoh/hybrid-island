@@ -8,7 +8,7 @@ import { ACTIONS, ACTION_LABELS, TONES, actionText } from '../core/prompts';
 import type { Action, ImageInput, PageContext, Tone } from '../core/prompts';
 import { extensionLedger, readSettings } from './settings';
 import { renderText, renderGrounding } from './render';
-import { byId, copyText, formatLatency } from './ui';
+import { byId, copyText, formatLatency, routeDetail, routeLabel } from './ui';
 
 const panel = byId('island-panel');
 const actionGrid = byId('actions');
@@ -18,6 +18,7 @@ const runButton = byId<HTMLButtonElement>('run');
 const question = byId<HTMLInputElement>('question');
 const result = byId('result');
 const output = byId('output');
+const engineData = byId('engine-data');
 const reason = byId('reason');
 const errorBox = byId('error');
 const copyButton = byId<HTMLButtonElement>('copy');
@@ -54,16 +55,15 @@ function renderControls() {
   byId('stop').hidden = !busy;
   lock.disabled = !context || busy;
   lock.setAttribute('aria-pressed', String(locked));
-  lock.textContent = locked ? '🔒︎ Locked' : 'Lock site';
+  lock.textContent = locked ? 'Locked' : 'Lock site';
   lock.title = locked ? 'Unlock this site for cloud fallback' : 'Lock this site to this device';
-  byId('route-dot').dataset.engine = locked ? 'locked' : 'idle';
-  byId('site-policy').textContent = locked ? 'Device only · cloud blocked'
-    : engine?.setupNotice ? 'Local only until cloud is configured' : 'Device preferred · cloud fallback allowed';
+  byId('site-policy').textContent = locked ? 'Locked to this laptop'
+    : engine?.setupNotice ? 'Local only until cloud is configured' : 'This laptop first, with cloud fallback';
   byId('input-detail').textContent = !context ? 'Waiting for page context…' : selectionNeeded
     ? context.selection ? `${context.selection.length.toLocaleString()} characters selected` : 'Select text on the page to use this action.'
     : action === 'image' ? image ? 'Image ready to describe' : 'Right-click an image and choose Describe with Hybrid Island.'
     : context.text ? `${context.text.length.toLocaleString()} page characters available` : 'No readable page text was found.';
-  runButton.textContent = ACTION_LABELS[action] + ' ↗';
+  runButton.textContent = ACTION_LABELS[action];
   runButton.disabled = busy || !context || (selectionNeeded ? !context.selection : action === 'image' ? !image : !context.text);
 }
 
@@ -100,12 +100,15 @@ function setError(message: string) {
   errorBox.textContent = message;
   errorBox.hidden = false;
   const refused = locked && /nothing was sent|didn't send anything/.test(message);
-  pill(refused ? 'locked' : 'error', refused ? 'Locked · request refused' : 'Hybrid Island · error');
+  pill(refused ? 'locked' : 'error', refused ? 'Locked request refused' : 'Hybrid Island error');
 }
 
 async function refreshLedger() {
   const totals = ledgerTotals(await extensionLedger.read());
-  byId('ledger').textContent = `Privacy Ledger · ${totals.sent.toLocaleString()} sent ↗`;
+  const data = document.createElement('span');
+  data.className = 'data';
+  data.textContent = `${totals.sent.toLocaleString()} characters sent`;
+  byId('ledger').replaceChildren('Privacy Ledger', data);
 }
 
 function captureCurrent() {
@@ -130,7 +133,7 @@ async function run(selectedAction: Action, explicitContext?: PageContext) {
   errorBox.hidden = true;
   copyButton.hidden = true;
   result.hidden = true;
-  reason.hidden = true;
+  reason.hidden = engineData.hidden = true;
   output.replaceChildren();
   working.textContent = 'Checking route…';
   pill('thinking', 'Checking route…');
@@ -147,14 +150,14 @@ async function run(selectedAction: Action, explicitContext?: PageContext) {
     }, {
       onRoute: route => {
         locked = route.locked;
-        working.textContent = route.reason;
+        working.textContent = routeDetail(route.reason);
         const cloud = route.mode === 'only_in_cloud' || route.mode === 'prefer_in_cloud';
         const started = performance.now();
         window.clearInterval(activityTimer);
-        const activity = () => pill('thinking', cloud ? `Cloud · ${((performance.now() - started) / 1000).toFixed(1)}s` : 'Nano thinking…');
+        const activity = () => pill('thinking', cloud ? `Cloud  ${((performance.now() - started) / 1000).toFixed(1)} s` : 'Nano thinking…');
         activity();
         activityTimer = window.setInterval(activity, 200);
-        reason.textContent = route.reason;
+        reason.textContent = routeDetail(route.reason);
         reason.hidden = false;
       },
       onDownload: progress => {
@@ -182,9 +185,11 @@ async function run(selectedAction: Action, explicitContext?: PageContext) {
     const state = local ? 'on-device' : 'cloud';
     const latency = formatLatency(entry.latencyMs);
     byId('engine').dataset.engine = state;
-    byId('engine-label').textContent = (local ? 'On-device' : 'Cloud') + ' · ' + latency;
+    byId('engine-label').textContent = routeLabel(local, entry.reason);
     const count = entry.charsSentToCloud.toLocaleString();
-    reason.textContent = `${local ? 'Ran on Gemini Nano on this device' : 'Ran on Gemini in the cloud'} · ${entry.reason} · ${count} characters sent`;
+    engineData.textContent = `${latency}  ${count} characters sent`;
+    engineData.hidden = false;
+    reason.textContent = routeDetail(entry.reason);
     reason.hidden = false;
     if (replies) {
       output.replaceChildren();
@@ -210,7 +215,7 @@ async function run(selectedAction: Action, explicitContext?: PageContext) {
       copyButton.hidden = false;
     }
     window.clearInterval(activityTimer);
-    pill(state, `${local ? 'On-device' : 'Cloud'} · ${latency} · ${count} chars sent`);
+    pill(state, `${local ? 'This laptop' : 'Cloud'}  ${latency}  ${count} characters sent`);
     void refreshLedger().catch(() => undefined);
   } catch (error) {
     window.clearInterval(activityTimer);
@@ -248,7 +253,7 @@ lock.addEventListener('click', async event => {
     await chrome.storage.sync.set({ userLocks, userUnlocks });
     settings = { ...latest, userLocks, userUnlocks };
     refreshPolicy();
-    pill(locked ? 'locked' : 'idle', locked ? 'Locked · device only' : 'Hybrid Island');
+    pill(locked ? 'locked' : 'idle', locked ? 'Locked to this laptop' : 'Hybrid Island');
   } catch (error) { setError(friendlyError(error)); }
 });
 byId('stop').addEventListener('click', () => { queuedAction = undefined; controller?.abort(); });
@@ -317,10 +322,11 @@ async function connect() {
       }
       if (!data.loadingImage && !data.captureId) image = data.image;
       context = data.context;
+      byId('host').classList.add('data');
       byId('host').textContent = context.hostname;
       byId('host').title = context.title;
       refreshPolicy();
-      if (first && !data.loadingImage && !data.automatic) pill(locked ? 'locked' : 'idle', locked ? 'Locked · device only' : 'Hybrid Island');
+      if (first && !data.loadingImage && !data.automatic) pill(locked ? 'locked' : 'idle', locked ? 'Locked to this laptop' : 'Hybrid Island');
       if (data.captureId) resolveCapture?.(data);
       if (data.automatic || data.error) {
         if (busy) queuedAction = data;
@@ -328,7 +334,7 @@ async function connect() {
       }
     };
     byId('close').focus();
-    new ResizeObserver(() => port?.postMessage({ type: 'resize', height: Math.ceil(panel.getBoundingClientRect().height) + 2 })).observe(panel);
+    new ResizeObserver(() => port?.postMessage({ type: 'resize', height: Math.ceil(panel.getBoundingClientRect().height) })).observe(panel);
   };
   window.addEventListener('message', connectPort);
   window.parent.postMessage({ type: 'hybrid-island/ready' }, session.origin);
