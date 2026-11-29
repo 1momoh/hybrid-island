@@ -15,7 +15,7 @@ const reading = answer.parentElement!;
 const route = byId('replay-route');
 const data = byId('replay-data');
 
-// The slot holds the largest typical answer. Only the shell's clip animates.
+// Keep the page below the visible panel while the dock and shell morph together.
 function measurePanel() {
   dock.style.setProperty('--panel-height', `${panel.offsetHeight}px`);
 }

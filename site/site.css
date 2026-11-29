@@ -6,7 +6,7 @@
   --surface: #F7F8F6;
   --ink: #151A22;
   --muted: #4C5A69;
-  --chrome: #DFE3E7;
+  --chrome: #E2E5E1;
   --receipt: #F6F7F4;
   --rule: #A1AAA3;
   --island: #000;
@@ -45,7 +45,7 @@
 html, body { overflow-x: clip; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--ui); }
 h1, h2, p, figure, dl, dd { margin: 0; }
-h1, .section h2, #article-page, .play-output { font-family: var(--reading); }
+h1, .section h2, #article-page { font-family: var(--reading); }
 h1, .section h2, .browser-page h2 { font-weight: 500; line-height: 1; letter-spacing: -.035em; text-wrap: balance; }
 a { color: inherit; text-underline-offset: .2em; }
 a:hover, a:active { text-decoration-thickness: 2px; }
@@ -79,7 +79,7 @@ button:disabled { background: var(--button-disabled); color: var(--disabled-ink)
 .primary { border-radius: 999px; min-height: 48px; padding-inline: 24px; background: var(--ink); color: var(--on-dark); }
 .primary:hover { background: var(--primary-hover); }
 
-.stage { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 344px; gap: 24px; align-items: start; }
 .browser { overflow: hidden; border-radius: 16px; background: var(--surface); box-shadow: var(--browser-shadow); }
 .tabs { display: flex; gap: 4px; padding: 8px 16px 0; background: var(--chrome); }
 .tab { flex: 0 1 192px; min-width: 0; padding: 8px 12px; font-size: 13px; line-height: 1.25; border-radius: 8px 8px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -128,8 +128,8 @@ th { font-family: var(--ui); font-weight: 650; }
 .receipt h2 { font-size: 16px; font-weight: 700; }
 .receipt ol { padding: 0; margin: 0; list-style: none; min-height: 96px; }
 .receipt-columns, .receipt li {
-  display: grid; grid-template-columns: 8ch minmax(0, 1fr) 7.5ch 6ch; gap: 6px;
-  align-items: center; font-size: 10px; white-space: nowrap;
+  display: grid; grid-template-columns: 8ch minmax(0, 1fr) 7.5ch 6ch; gap: 8px;
+  align-items: center; font-size: 12px; white-space: nowrap;
 }
 .receipt-columns { border-bottom: 1px dashed var(--rule); margin-top: 12px; padding-bottom: 8px; color: var(--muted); }
 .receipt li { min-height: 32px; }
@@ -144,12 +144,13 @@ th { font-family: var(--ui); font-weight: 650; }
 .dot.cloud, [data-engine="cloud"] .dot { display: inline-block; border: 2px solid var(--cloud); }
 .replay-dock, .live-output { --cloud: var(--cloud-dark); }
 .replay-dock {
-  position: relative; min-height: max(216px, var(--panel-height, 0px)); width: min(392px, 100%); justify-self: center;
+  position: relative; min-height: 40px; transition: min-height var(--morph) var(--ease); width: min(392px, 100%); justify-self: center;
   color: var(--on-dark); pointer-events: none;
 }
+.replay-dock.open { min-height: var(--panel-height, 216px); transition: none; }
 .replay-shadow { position: absolute; inset: 0; filter: drop-shadow(var(--island-shadow)); }
 .replay-shell {
-  position: absolute; inset: 0; background: var(--island);
+  position: absolute; inset: 0 0 auto; height: max(216px, var(--panel-height, 0px)); background: var(--island);
   box-shadow: inset 0 0 0 1px var(--island-rim);
   clip-path: inset(0 calc((100% - min(224px, 100%)) / 2) calc(100% - 40px) round 20px);
   transition: clip-path var(--morph) var(--ease);
@@ -157,18 +158,17 @@ th { font-family: var(--ui); font-weight: 650; }
 .replay-dock.open .replay-shell {
   clip-path: inset(0 0 calc(100% - var(--panel-height, 40px)) round var(--island-radius));
 }
-.replay-dock.open:has(.replay-reading:not(.thinking)) .replay-shell { transition-duration: 150ms; }
+
 #replay-lock { color: var(--signal); }
 .replay-pill {
   position: absolute; inset: 0 0 auto; height: 40px; display: flex; justify-content: center; align-items: center;
-  gap: 8px; font-size: 13px; font-weight: 650; transition: opacity 120ms 120ms;
+  gap: 8px; font-size: 13px; font-weight: 650; 
 }
-.replay-dock.open .replay-pill { opacity: 0; transition-delay: 0ms; }
+.replay-dock.open .replay-pill { visibility: hidden; transition: visibility 0s 200ms; }
 .replay-panel {
-  display: grid; gap: 8px; padding: 16px; font-size: 13px; opacity: 0;
-  transition: opacity 160ms;
+  display: grid; gap: 8px; padding: 16px; font-size: 13px; visibility: hidden;
 }
-.replay-dock.open .replay-panel { opacity: 1; transition: opacity 230ms 90ms; }
+.replay-dock.open .replay-panel { visibility: visible; }
 .replay-panel-top, .live-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-weight: 650; }
 #replay-policy, #replay-data { color: var(--on-dark-muted); }
 #replay-policy { font-weight: 400; }
@@ -184,11 +184,12 @@ th { font-family: var(--ui); font-weight: 650; }
 .section h2 { font-size: clamp(36px, 4vw, 48px); margin-bottom: 24px; }
 .section-intro p { color: var(--muted); }
 .policy { margin-top: 16px; }
-.policy .route { align-items: baseline; }
+.policy .route { align-items: flex-start; }
+.policy .route .dot { margin-top: 6px; }
 .policy :is(td,th) { padding: 12px 16px; }
-.policy thead { background: var(--chrome); }
+.policy thead { background: var(--row-alt); }
 .policy tbody th { width: 48%; }
-.policy tbody tr:nth-child(even) { background: var(--row-alt); }
+.policy tbody tr:nth-child(even) { background: var(--surface); }
 
 .live { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 24px; }
 .live-input label { font-weight: 650; }
@@ -219,7 +220,7 @@ textarea {
 .live-output button:hover:not(:disabled) { background: var(--dark-hover); }
 .live-output button:disabled { color: var(--dark-disabled-ink); background: var(--dark-disabled); cursor: not-allowed; }
 .live-output .play-note, .live-output .data, .play-ledger { color: var(--on-dark-muted); }
-.play-output { font-size: 20px; line-height: 1.35; overflow-wrap: anywhere; }
+.play-output { font: 15px/1.45 var(--ui); overflow-wrap: anywhere; }
 .play-output.failed { font: 14px/1.5 var(--ui); }
 .play-output:not(:empty), .play-route { margin-top: 12px; }
 .play-output.loading:empty::before, .play-output.loading:empty::after { content: ''; display: block; background: var(--dark-fill); width: 76%; height: 8px; margin-block: 12px; }
