@@ -189,6 +189,7 @@ document.addEventListener('visibilitychange', sync);
 toggle.addEventListener('click', () => {
   paused = !paused;
   toggle.textContent = paused ? 'Resume' : 'Pause';
+  toggle.setAttribute('aria-label', paused ? 'Resume replay' : 'Pause replay');
   sync();
 });
 restart.addEventListener('click', () => {
@@ -198,6 +199,7 @@ restart.addEventListener('click', () => {
   reset();
   paused = false;
   toggle.textContent = 'Pause';
+  toggle.setAttribute('aria-label', 'Pause replay');
   sync();
 });
 

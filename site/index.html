@@ -22,7 +22,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="nav wrap">
     <a class="brand" href="/"><span class="glyph" aria-hidden="true"></span>Hybrid Island</a>
-    <nav aria-label="Main"><a href="#install">Install</a><a href="https://github.com/1momoh/hybrid-island">Source</a></nav>
+    <nav aria-label="Main"><a href="#install">Install</a><a href="https://github.com/1momoh/hybrid-island">Source</a><a href="https://github.com/1momoh/hybrid-island#judges-start-here">Judge guide</a></nav>
   </header>
   <main id="main" tabindex="-1">
     <section aria-labelledby="hero-heading">
@@ -33,7 +33,6 @@
           <a class="button primary" href="/hybrid-island-extension.zip" download>Download for Chrome</a>
           <a href="#playground">Try it in this tab</a>
         </div>
-        <a class="judge-guide" href="https://github.com/1momoh/hybrid-island#readme">Source and judge guide</a>
       </div>
       <figure id="replay">
         <div class="stage wrap">
@@ -45,7 +44,7 @@
             <div class="toolbar">
               <svg viewBox="0 0 52 18" width="52" height="18" fill="none" stroke="currentColor" aria-hidden="true"><path d="M9 4 4 9l5 5M4 9h13M39 4a6 6 0 1 0 4 6M43 3v5h-5"/></svg>
               <div class="address"><span id="replay-address">bank.ikoyimutual.example/statements/november</span></div>
-              <div class="replay-controls actions"><button id="replay-toggle" hidden>Pause</button><button id="replay-restart" hidden>Replay</button><button id="replay-next" hidden>Next scene</button></div>
+              <div class="replay-controls actions"><button id="replay-toggle" aria-label="Pause replay" hidden>Pause</button><button id="replay-restart" aria-label="Restart replay" hidden>Replay</button><button id="replay-next" aria-label="Next replay scene" hidden>Next scene</button></div>
             </div>
             <div class="browser-content">
               <div class="replay-dock">
@@ -69,7 +68,7 @@
                 <article id="bank-page">
                   <p class="publication">Ikoyi Mutual</p>
                   <h2>November statement</h2>
-                  <p class="byline">Amara Okoye <span class="data">•••• 0384</span></p>
+                  <p class="byline">Amara Okoye <span class="data">ending 0384</span></p>
                   <div class="balances"><div>Opening balance <b>₦124,000</b></div><div>Closing balance <b>₦162,800</b></div></div>
                   <table class="transactions">
                     <thead><tr><th scope="col">Date</th><th scope="col">Transaction</th><th scope="col">Amount</th></tr></thead>
@@ -127,8 +126,8 @@
       <div class="live">
         <div class="live-input">
           <label for="play-input">Source text</label>
-          <textarea id="play-input" maxlength="240000" rows="6">Hi Jordan, the library book sale moved to Saturday, May 18. Can you cover the first shift, 10 a.m. to noon?</textarea>
-          <p id="play-meter" class="play-note" aria-live="polite"></p>
+          <textarea id="play-input" aria-describedby="play-meter" maxlength="240000" rows="6">Hi Jordan, the library book sale moved to Saturday, May 18. Can you cover the first shift, 10 a.m. to noon?</textarea>
+          <p id="play-meter" class="play-note"></p>
           <div class="play-actions"><button type="button" id="preset-short">Short email</button><button type="button" id="preset-long">Long article</button></div>
           <p class="play-note">Select a sentence to check it.</p>
         </div>

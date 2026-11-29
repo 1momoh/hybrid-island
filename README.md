@@ -12,9 +12,9 @@ I start with the replay and verification; these need no account. The walkthrough
 
 1. Open https://hybrid-island-2026.web.app → see the labelled replay: a locked bank page answered on the laptop with `0 characters sent`, a long article routed to the cloud, and a fact check sending only one sentence. The Privacy Ledger receipt totals show characters kept and sent.
 2. Clone [the repository](https://github.com/1momoh/hybrid-island), then run `pnpm install && pnpm verify` → the last line is `Verify: 12/12 checks passed`.
-3. Download https://hybrid-island-2026.web.app/hybrid-island-extension.zip and extract it. Open `chrome://extensions` → Developer mode → Load unpacked → choose the extracted folder. The welcome page shows Gemini Nano status.
-4. On an HTML article press **Alt+I** → **Summarize** → the badge shows `Gemini Nano, on this laptop`, `Gemini in the cloud`, or `Gemini in the cloud, page too long`, with latency in ms (seconds for longer runs) and characters sent. Cloud inference in the extension requires the App Check token in Options.
-5. Open `mail.google.com` or press **Lock site** on a page, then summarize with Nano unavailable → `Locked to this device and Gemini Nano isn't available here — nothing was sent.`
+3. Download https://hybrid-island-2026.web.app/hybrid-island-extension.zip and extract it. Open `chrome://extensions` → Developer mode → Load unpacked → choose the extracted folder. The welcome page shows Gemini Nano status. For local answers, enable the Prompt API at `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`, restart Chrome, then choose **Download Gemini Nano** on the welcome page. Check model status at `chrome://on-device-internals`.
+4. On an HTML article press **Alt+I** → **Summarize** → the badge shows `Gemini Nano, on this laptop`, `Gemini in the cloud`, or `Gemini in the cloud, page too long`, with latency in ms (seconds for longer runs) and characters sent. For cloud answers inside the extension, configure the extension for your own Firebase project, register an App Check debug token there, and enter it in Options. You can also rely on the hosted site and `pnpm verify` for judging.
+5. Open `mail.google.com` or press **Lock site** on a page, then summarize with Nano unavailable → `Locked to this device and Gemini Nano isn't available here — nothing was sent.` You can verify this refusal immediately, before enabling Nano and without an App Check token.
 6. Open **Options → Privacy Ledger** → see the last 50 successful answers' engine, latency and character counts, and export metadata as JSON. Refusals do not create successful entries.
 
 The opening mechanism sentence describes the intended split. The SDK's `PREFER_ON_DEVICE` can also fall back for short unlocked inputs when Nano cannot run; explicit user unlocks override default sensitive-domain matches. The badge reports the final engine. Character counts follow the conventions in Honest limits, rather than measuring network traffic.
@@ -126,7 +126,7 @@ The landing replay is scripted and labelled, with illustrative receipt counts. T
 
 ## Honest limits
 
-- Nano needs supported desktop Chrome (139+), hardware, Prompt API flags and a model download. Text actions need text capability; images also need image input support. Initial download can require a direct panel click.
+- Nano needs supported desktop Chrome (139+), hardware, the Prompt API flag at `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` and a model download. Check model status at `chrome://on-device-internals`. Text actions need text capability; images also need image input support. Initial download can require a direct panel click.
 - The on-device context is roughly 6k tokens, with model-dependent limits. I budget 5,000 estimated input tokens at four characters/token, and ~3,500-token summary chunks. Oversized locked actions other than summarize ask for a shorter selection.
 - Firebase's hybrid SDK is preview; `firebase` is pinned to **13.4.0**. The fail-closed guard and session cleanup inspect its private Chrome adapter; upgrades need the real SDK tests.
 - Extension App Check uses a locally stored registered debug token. Hosted playground cloud inference still needs the reCAPTCHA site key; only that key remains a placeholder in the committed project config.

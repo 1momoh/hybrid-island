@@ -4,12 +4,12 @@ I keep the full judging path and evidence in [README.md](README.md#judges-start-
 
 1. Open https://hybrid-island-2026.web.app → labelled replay: locked bank summary, `0 characters sent`; long article in the cloud; one selected sentence for Search; Privacy Ledger totals.
 2. Clone the [repository](https://github.com/1momoh/hybrid-island), run `pnpm install && pnpm verify` → `Verify: 12/12 checks passed`.
-3. Download and extract the [extension ZIP](https://hybrid-island-2026.web.app/hybrid-island-extension.zip). In `chrome://extensions`, enable Developer mode and Load unpacked → welcome page shows Nano status.
-4. On an HTML article, Alt+I → Summarize → actual engine, latency and characters sent. Local badge: `Gemini Nano, on this laptop`. Cloud badges: `Gemini in the cloud` or `Gemini in the cloud, page too long`.
-5. On mail.google.com or after Lock site, summarize without Nano → `Locked to this device and Gemini Nano isn't available here — nothing was sent.`
+3. Download and extract the [extension ZIP](https://hybrid-island-2026.web.app/hybrid-island-extension.zip). In `chrome://extensions`, enable Developer mode and Load unpacked → welcome page shows Nano status. For local answers, enable the Prompt API at `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`, restart Chrome, then choose **Download Gemini Nano** on the welcome page. Check model status at `chrome://on-device-internals`.
+4. On an HTML article, Alt+I → Summarize → actual engine, latency and characters sent. Local badge: `Gemini Nano, on this laptop`. Cloud badges: `Gemini in the cloud` or `Gemini in the cloud, page too long`. For cloud answers inside the extension, configure the extension for your own Firebase project, register an App Check debug token there, and enter it in Options. You can also rely on the hosted site and `pnpm verify` for judging.
+5. On mail.google.com or after Lock site, summarize without Nano → `Locked to this device and Gemini Nano isn't available here — nothing was sent.` You can verify this refusal immediately, before enabling Nano and without an App Check token.
 6. Options → Privacy Ledger → last 50 successful results' metadata and JSON export.
 
-I allow under five minutes after dependencies/model setup; downloads can take longer. Extension cloud inference requires a registered App Check debug token entered in Options. Hosted cloud inference needs the reCAPTCHA site key. The public Firebase config for `hybrid-island-2026` is committed; only the reCAPTCHA site key remains a placeholder.
+I allow under five minutes after dependencies/model setup; downloads can take longer. Hosted cloud inference needs the reCAPTCHA site key. The public Firebase config for `hybrid-island-2026` is committed; only the reCAPTCHA site key remains a placeholder.
 
 ## Evidence in judging order
 
