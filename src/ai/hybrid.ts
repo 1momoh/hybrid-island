@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { CustomProvider, ReCaptchaV3Provider, initializeAppCheck } from 'firebase/app-check';
+import { CustomProvider, ReCaptchaEnterpriseProvider, initializeAppCheck } from 'firebase/app-check';
 import { ensureInitialized, fetchAndActivate, getRemoteConfig, getString, isSupported } from 'firebase/remote-config';
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, Schema } from 'firebase/ai';
 import type { EnhancedGenerateContentResponse, GenerativeModel, InferenceSource, Part, GroundingMetadata } from 'firebase/ai';
@@ -52,7 +52,7 @@ export function createHybridEngine(runtime: Runtime) {
       Object.assign(globalThis, { FIREBASE_APPCHECK_DEBUG_TOKEN: runtime.debugToken });
     }
     const provider = runtime.kind === 'web'
-      ? new ReCaptchaV3Provider(recaptchaSiteKey)
+      ? new ReCaptchaEnterpriseProvider(recaptchaSiteKey)
       : new CustomProvider({ getToken: async () => {
         throw new Error('Cloud inference requires a registered App Check setup.');
       } });

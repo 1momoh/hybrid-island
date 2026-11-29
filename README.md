@@ -129,7 +129,7 @@ The landing replay is scripted and labelled, with illustrative receipt counts. T
 - Nano needs supported desktop Chrome (139+), hardware, the Prompt API flag at `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` and a model download. Check model status at `chrome://on-device-internals`. Text actions need text capability; images also need image input support. Initial download can require a direct panel click.
 - The on-device context is roughly 6k tokens, with model-dependent limits. I budget 5,000 estimated input tokens at four characters/token, and ~3,500-token summary chunks. Oversized locked actions other than summarize ask for a shorter selection.
 - Firebase's hybrid SDK is preview; `firebase` is pinned to **13.4.0**. The fail-closed guard and session cleanup inspect its private Chrome adapter; upgrades need the real SDK tests.
-- Extension App Check uses a locally stored registered debug token. The hosted playground uses App Check with the committed public reCAPTCHA v3 site key.
+- Extension App Check uses a locally stored registered debug token. The hosted playground uses App Check with the committed public reCAPTCHA Enterprise (Fraud Defense) site key.
 - Search grounding needs Blaze quota. A quota error gets one ungrounded cloud retry with a visible caveat; missing usable sources otherwise reject a grounded result.
 - Capture caps: 240,000 readable page characters, 80,000 selection characters, and one fact-check sentence up to 2,000 characters. Images omit page text. Re-fetching an image may require same-origin credentials on the page retry; the worker uses none and requests no broad image host permissions.
 - Counts are successful-result input accounting, not a network byte meter. Ordinary cloud counts include instructions and image base64; local map-reduce counts cleaned source once; fact checks count selected source only. Failed cloud attempts before local fallback are not counted. Stop cannot undo cloud processing or billing already started.
@@ -159,7 +159,7 @@ Outputs: `dist/extension`, `site-dist`, and `site-dist/hybrid-island-extension.z
 ## Deploy your own
 
 1. Enable Firebase AI Logic with the Gemini Developer API backend in a Firebase project; replace the public config in the one file above.
-2. Register an App Check debug token for the extension and enter it in Options. Set the hosted reCAPTCHA v3 site key in config and enforce App Check for AI Logic in the console. Enable Blaze/Search quota for grounding.
+2. Register an App Check debug token for the extension and enter it in Options. Set the hosted reCAPTCHA Enterprise (Fraud Defense) site key in config and enforce App Check for AI Logic in the console. Enable Blaze/Search quota for grounding.
 3. Change the deployment project in `.firebaserc`. Build with `HI_HOSTED_URL=https://YOUR_PROJECT.web.app pnpm build`, then use an available Firebase CLI: `firebase deploy --only hosting`.
 4. Optionally set `HI_VIDEO_URL` during build. Missing, invalid or placeholder footer links are removed.
 

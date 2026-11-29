@@ -9,7 +9,7 @@ I keep the full judging path and evidence in [README.md](README.md#judges-start-
 5. On mail.google.com or after Lock site, summarize without Nano → `Locked to this device and Gemini Nano isn't available here — nothing was sent.` You can verify this refusal immediately, before enabling Nano and without an App Check token.
 6. Options → Privacy Ledger → last 50 successful results' metadata and JSON export.
 
-I allow under five minutes after dependencies/model setup; downloads can take longer. The public Firebase config and reCAPTCHA v3 site key for `hybrid-island-2026` are committed, so the hosted playground can make cloud calls through App Check.
+I allow under five minutes after dependencies/model setup; downloads can take longer. The public Firebase config and reCAPTCHA Enterprise (Fraud Defense) site key for `hybrid-island-2026` are committed, so the hosted playground can make cloud calls through App Check.
 
 ## Evidence in judging order
 
