@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Hybrid Island",
+  "version": "1.0.0",
+  "description": "AI help on any page, with a visible engine and a device-only lock for sensitive sites.",
+  "minimum_chrome_version": "139",
+  "permissions": ["storage", "contextMenus", "activeTab"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "Toggle Hybrid Island" },
+  "options_page": "options.html",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "commands": {
+    "toggle-island": { "suggested_key": { "default": "Alt+I", "mac": "Alt+I" }, "description": "Toggle Hybrid Island" }
+  },
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "include_globs": ["http://*", "https://*"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }],
+  "web_accessible_resources": [{
+    "resources": ["island.html"],
+    "matches": ["http://*/*", "https://*/*"]
+  }]
+}

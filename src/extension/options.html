@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hybrid Island Options</title>
+  <link rel="stylesheet" href="extension.css">
+  <script type="module" src="options.js"></script>
+</head>
+<body class="workspace">
+  <main class="page">
+    <header class="page-header">
+      <a href="onboarding.html" class="wordmark"><span class="mark" aria-hidden="true"></span> Hybrid Island</a>
+      <p class="kicker">Extension settings</p>
+      <h1>Privacy controls</h1>
+      <p class="intro">Set where the island appears, which sites stay on your device, and how your Firebase project verifies cloud requests.</p>
+    </header>
+    <form class="settings-grid" id="preferences">
+      <section class="surface">
+        <h2>Site policy</h2>
+        <p class="muted">Sensitive domains start locked. Add one hostname or wildcard pattern per line.</p>
+        <label for="locks">Always lock</label>
+        <textarea id="locks" rows="4" spellcheck="false" placeholder="intranet.example.com"></textarea>
+        <label for="unlocks">Allow cloud fallback</label>
+        <textarea id="unlocks" rows="4" spellcheck="false" placeholder="public.health.example"></textarea>
+        <p class="muted small">An explicit hostname takes precedence over inherited rules. A lock wins if both lists contain the same hostname.</p>
+      </section>
+      <section class="surface">
+        <h2>Island preferences</h2>
+        <label class="checkline"><input type="checkbox" id="visible"> Show island on all websites</label>
+        <p class="muted small">Alt+I still opens the island when the pill is hidden.</p>
+        <label for="default-action">Default action</label>
+        <select id="default-action"></select>
+        <h2 class="subhead">Firebase App Check</h2>
+        <label for="debug-token">Registered debug token</label>
+        <input id="debug-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a token registered in Firebase">
+        <p class="muted small">Saved locally in this browser. Reload website tabs after changing it.</p>
+      </section>
+      <div class="save-row">
+        <button type="submit" class="primary">Save preferences</button>
+        <p id="notice" role="status"></p>
+      </div>
+    </form>
+    <section id="privacy-ledger" class="surface ledger-section">
+      <div class="section-heading">
+        <div><h2>Privacy Ledger</h2><p class="muted">The last 50 responses with an engine reported by Firebase.</p></div>
+        <div class="inline-actions"><button type="button" id="export">Export JSON</button><button type="button" id="clear" class="danger">Clear</button></div>
+      </div>
+      <div id="totals" class="stats"></div>
+      <p id="ledger-status" role="status"></p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Time</th><th>Site / action</th><th>Engine / latency</th><th>Characters sent</th><th>Route</th></tr></thead>
+          <tbody id="entries"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

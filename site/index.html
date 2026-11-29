@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ee">
+  <meta name="description" content="Hybrid Island gives every AI action a visible route. Lock sensitive sites to Gemini Nano on your own device.">
+  <title>Hybrid Island — Privacy-routed AI for Chrome</title>
+  <link rel="icon" href="./favicon.png" type="image/png">
+  <link rel="stylesheet" href="./site.css">
+  <script type="module" src="./playground.js"></script>
+</head>
+<body>
+  <header class="nav wrap">
+    <a class="brand" href="#top"><span class="glyph" aria-hidden="true"></span>Hybrid Island</a>
+    <nav aria-label="Main"><a href="#policy">How it routes</a><a href="#playground">Playground</a><a class="nav-install" href="#install">Install ↗</a></nav>
+  </header>
+  <main id="top">
+    <section class="hero wrap" aria-labelledby="hero-heading">
+      <div class="hero-copy">
+        <p class="eyebrow">PRIVACY-ROUTED AI FOR CHROME</p>
+        <h1 id="hero-heading">Keep sensitive pages <em>on your device.</em></h1>
+        <p>Hybrid Island routes every action through a visible policy. Locked sites run only on Gemini Nano. Other sites can fall back to Gemini in the cloud.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#playground">Try the live playground <span aria-hidden="true">↗</span></a>
+          <a class="button secondary" href="./hybrid-island-extension.zip" download>Download extension <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <figure class="stage" aria-label="Illustrated example of Hybrid Island summarizing a locked billing page on device">
+        <div class="browser" aria-hidden="true">
+          <div class="browser-top"><span class="window-dots"></span><span class="browser-address">accounts.example.com / statements</span></div>
+          <div class="browser-page">
+            <div class="browser-sidebar">
+              <span class="mock-brand"></span><span></span><span></span><span></span>
+            </div>
+            <div class="browser-article">
+              <div class="page-label">YOUR ACCOUNT</div>
+              <div class="mock-heading">April statement</div>
+              <div class="mock-rule"></div>
+              <div class="mock-cards"><span></span><span></span></div>
+              <div class="mock-lines"><span></span><span></span><span></span><span></span></div>
+            </div>
+          </div>
+          <div class="mock-island">
+            <div class="mock-collapsed"><i></i><span>Locked · device only</span></div>
+            <div class="mock-expanded">
+              <div class="mock-header"><strong>Hybrid Island</strong><span class="mini-lock">Locked</span></div>
+              <div class="mock-result">
+                <p class="mock-engine"><i></i> On-device · 380 ms</p>
+                <div class="mock-result-title">April at a glance</div>
+                <p>Your statement is ready. The balance is due on May 18 and autopay is scheduled.</p>
+              </div>
+              <p class="mock-meta">Locked site · 0 characters sent</p>
+            </div>
+          </div>
+        </div>
+        <figcaption><span class="tiny-dot"></span> Extension preview <span class="caption-note">Illustrative result</span></figcaption>
+      </figure>
+    </section>
+
+    <section class="features wrap" aria-label="Features">
+      <article><span class="feature-symbol" aria-hidden="true">≡</span><h2>Read faster</h2><p>Summarize a long article, explain a passage, or ask one question about the page you’re on.</p></article>
+      <article><span class="feature-symbol" aria-hidden="true">↳</span><h2>Write in place</h2><p>Rewrite a selection in four tones or get three reply drafts you can copy individually.</p></article>
+      <article><span class="feature-symbol" aria-hidden="true">◎</span><h2>See where it ran</h2><p>Every answer shows the actual engine, elapsed time, and the route that led there.</p></article>
+    </section>
+
+    <section id="policy" class="section wrap policy">
+      <div>
+        <p class="eyebrow">THE ROUTING POLICY</p>
+        <h2>Sensitive sites get a hard lock.</h2>
+        <p>Webmail, banking, health, payments, and any site you lock get a device-only route. If Nano is unavailable, the island refuses the request.</p>
+        <p><strong>The Privacy Ledger</strong> keeps the last 50 reported results, with the site, engine, and input character counts. Review or export it from Options.</p>
+      </div>
+      <div class="diagram" aria-label="Routing diagram">
+        <div class="diagram-entry">Your action</div><div class="connector"></div>
+        <div class="diagram-branches">
+          <article><p><span class="tiny-dot amber"></span> Locked site</p><strong>Gemini Nano only</strong><small>Long summaries split and combine locally. If Nano is missing, the action stops.</small></article>
+          <article><p><span class="tiny-dot blue"></span> Unlocked site</p><strong>Gemini Nano first</strong><small>Gemini cloud can run when Nano is unavailable. Long inputs try cloud first.</small></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="playground" class="section playground wrap" aria-labelledby="play-title">
+      <div class="play-heading">
+        <p class="eyebrow">LIVE PLAYGROUND</p>
+        <h2 id="play-title">Try the hybrid engine in this tab.</h2>
+        <p>The playground uses the same routing policy and Firebase AI Logic adapter as the extension.</p>
+      </div>
+      <div class="live">
+        <div class="live-input">
+          <label for="play-input">Source text</label>
+          <textarea id="play-input" maxlength="240000" rows="6">Hi Jordan, quick update on the library fundraiser. We moved the book sale to Saturday, May 18, from 10 a.m. to 2 p.m. Donations can be dropped off at the front desk until Thursday. Could you confirm whether you can cover the first volunteer shift?</textarea>
+          <label class="switch"><input type="checkbox" id="play-lock"><span class="switch-track"></span>Lock to device</label>
+          <div class="play-actions">
+            <button type="button" data-action="summarize">Summarize</button>
+            <button type="button" data-action="rewrite">Rewrite shorter</button>
+            <button type="button" data-action="replies">Quick replies</button>
+          </div>
+          <p id="play-note" class="play-note" role="status"></p>
+        </div>
+        <div class="live-output">
+          <div class="live-top"><span class="status" id="play-badge" role="status"><span class="tiny-dot"></span><span id="play-engine">Ready</span></span><span class="live-label">LIVE RESULT</span></div>
+          <div id="play-output" class="play-output">Your answer and its actual engine will appear here.</div>
+          <p id="play-reason" class="play-note" hidden></p>
+          <p id="play-ledger" class="play-ledger">Privacy Ledger · 0 characters sent in this tab</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="section wrap setup">
+      <div>
+        <p class="eyebrow">CHROME EXTENSION</p>
+        <h2>Install Hybrid Island.</h2>
+        <ol>
+          <li><a href="./hybrid-island-extension.zip" download>Download the extension ZIP</a> and extract it.</li>
+          <li>In Chrome, open <code>chrome://extensions</code> and turn on Developer mode.</li>
+          <li>Click <strong>Load unpacked</strong> and choose the extracted folder containing <code>manifest.json</code>.</li>
+          <li>Open a website, then click the pill or press <kbd>Alt</kbd> + <kbd>I</kbd>.</li>
+        </ol>
+      </div>
+      <div>
+        <p class="eyebrow">ON-DEVICE SETUP</p>
+        <h2>Get Gemini Nano ready.</h2>
+        <ol>
+          <li>Use desktop Chrome 139+ with about 22 GB of free disk space and supported hardware. Check Chrome’s requirements for the applicable RAM or VRAM path.</li>
+          <li>Enable <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code>, then restart Chrome.</li>
+          <li>Use the extension welcome page to download Nano. Check Chrome’s model status at <code>chrome://on-device-internals</code>.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer wrap">
+    <a class="brand" href="#top"><span class="glyph" aria-hidden="true"></span>Hybrid Island</a>
+    <div><a href="https://github.com/1momoh/hybrid-island">GitHub ↗</a><a href="VIDEO_URL_PLACEHOLDER">Demo video ↗</a></div>
+  </footer>
+</body>
+</html>

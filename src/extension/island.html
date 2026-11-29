@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Hybrid Island</title>
+  <link rel="stylesheet" href="extension.css">
+  <script type="module" src="island.js"></script>
+</head>
+<body class="island">
+  <main id="island-panel" class="panel">
+    <div class="panel-top">
+      <div class="identity">
+        <span class="mark" aria-hidden="true"></span>
+        <div class="identity-text"><h1>Hybrid Island</h1><p id="host">Connecting to this page…</p></div>
+      </div>
+      <div class="icon-actions">
+        <button id="site-lock" class="compact" type="button" aria-pressed="false" disabled>Lock site</button>
+        <button id="close" class="close compact" type="button" aria-label="Close island">×</button>
+      </div>
+    </div>
+    <div class="signal">
+      <span id="route-dot" class="status-dot"></span>
+      <p id="site-policy">Waiting for page context</p>
+    </div>
+    <div id="actions" class="action-grid" aria-label="Actions"></div>
+    <form id="action-form">
+      <p id="input-detail" class="muted"></p>
+      <div id="tone-chips" class="chips" aria-label="Rewrite tone" hidden></div>
+      <label for="question" id="question-label" hidden>Your question</label>
+      <input id="question" name="question" type="text" maxlength="500" placeholder="What should I know about this?" hidden>
+      <div class="run-row">
+        <button id="run" class="primary" type="submit" disabled>Summarize page <span aria-hidden="true">↗</span></button>
+        <span id="working" role="status"></span>
+      </div>
+    </form>
+    <p id="error" class="error" role="alert" hidden></p>
+    <section id="result" class="result" aria-label="Answer" hidden>
+      <div class="result-header">
+        <p id="engine" class="engine" role="status"><span class="status-dot"></span><span id="engine-label">Working…</span></p>
+        <button id="copy" class="compact" type="button" hidden>Copy</button>
+      </div>
+      <div id="output" class="output"></div>
+      <p id="reason" class="result-reason" hidden></p>
+    </section>
+    <footer class="panel-footer">
+      <p id="setup" class="muted" hidden></p>
+      <button id="ledger" class="text-button" type="button">Privacy Ledger ↗</button>
+      <button id="nano-setup" class="text-button muted" type="button">Nano setup ↗</button>
+    </footer>
+  </main>
+</body>
+</html>
