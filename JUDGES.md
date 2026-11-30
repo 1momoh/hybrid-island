@@ -25,4 +25,4 @@ I allow under five minutes after dependencies/model setup; downloads can take lo
 | Configuration, build and deployment | [Configuration](README.md#configuration-one-file) |
 | Solo November 2026 build, libraries, Apache-2.0 | [Disclosures](README.md#disclosures) |
 
-Demo video: link added at submission
+Demo video: [https://youtu.be/ZenwkfUlIss](https://youtu.be/ZenwkfUlIss)

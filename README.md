@@ -4,12 +4,26 @@ Hybrid Island routes every AI action through a visible privacy policy: sensitive
 
 People paste emails, bank statements and medical portal text into chatbots to get help reading or writing. That moves text out of the page before they can see where it will run. I put the policy, engine and character count beside the action.
 
-[![Verify](https://github.com/1momoh/hybrid-island/actions/workflows/ci.yml/badge.svg)](https://github.com/1momoh/hybrid-island/actions/workflows/ci.yml)
+[![Verify](https://github.com/1momoh/hybrid-island/actions/workflows/ci.yml/badge.svg)](https://github.com/1momoh/hybrid-island/actions/workflows/ci.yml) [![Demo video](https://img.shields.io/badge/demo-YouTube-red)](https://youtu.be/ZenwkfUlIss)
+
+Demo video: https://youtu.be/ZenwkfUlIss
+
+[![Hybrid Island demo video](docs/screenshots/00-thumbnail.webp)](https://youtu.be/ZenwkfUlIss)
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Landing page hero with the replay running](docs/screenshots/01-landing-hero.webp)<br>The landing page: the island runs a live replay inside a browser mock. | ![Island on a locked bank statement with the Privacy Ledger](docs/screenshots/02-bank-island-ledger.webp)<br>A locked bank page answered by Gemini Nano on the laptop, 0 characters sent, logged in the ledger. |
+| ![Playground answer from Gemini in the cloud](docs/screenshots/03-playground-cloud.webp)<br>The playground on the live site: a real Firebase AI Logic answer with engine, latency and characters sent. | ![Fact check sending one sentence to the cloud](docs/screenshots/04-fact-check.webp)<br>Check facts sends only the selected sentence to Gemini with Google Search. |
+| ![Extension panel refusing on a locked site](docs/screenshots/05-extension-panel-locked.webp)<br>The extension panel on a locked site with Nano unavailable: it refuses and sends nothing. | ![Extension options with site policy, App Check and Privacy Ledger](docs/screenshots/06-extension-options.webp)<br>Options: site policy lists, the App Check debug token field and the Privacy Ledger. |
+| ![Mobile layout of the landing page](docs/screenshots/07-mobile.webp)<br>The landing page on a phone-sized screen. | |
 
 ## Judges: start here
 
 I start with the replay and verification; these need no account. The walkthrough takes under five minutes once dependencies and Nano are available; installation and model download can take longer.
 
+0. Watch the demo video, https://youtu.be/ZenwkfUlIss → see the island on a locked bank page, a long article routed to the cloud, and the Privacy Ledger.
 1. Open https://hybrid-island-2026.web.app → see the labelled replay: a locked bank page answered on the laptop with `0 characters sent`, a long article routed to the cloud, and a fact check sending only one sentence. The Privacy Ledger receipt totals show characters kept and sent.
 2. Clone [the repository](https://github.com/1momoh/hybrid-island), then run `pnpm install && pnpm verify` → the last line is `Verify: 12/12 checks passed`.
 3. Download https://hybrid-island-2026.web.app/hybrid-island-extension.zip and extract it. Open `chrome://extensions` → Developer mode → Load unpacked → choose the extracted folder. The welcome page shows Gemini Nano status. For local answers, enable the Prompt API at `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`, restart Chrome, then choose **Download Gemini Nano** on the welcome page. Check model status at `chrome://on-device-internals`.
@@ -36,7 +50,7 @@ Verify: 12/12 checks passed
 - [Hosted site](https://hybrid-island-2026.web.app)
 - [Extension ZIP](https://hybrid-island-2026.web.app/hybrid-island-extension.zip)
 - [Repository](https://github.com/1momoh/hybrid-island)
-- Demo video: link added at submission
+- [Demo video](https://youtu.be/ZenwkfUlIss)
 
 ## How Firebase AI Logic is used
 
